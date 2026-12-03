@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=2">
+  <link rel="stylesheet" href="assets/site.css?v=3">
 </head>
 <body>
   <div class="noise"></div>
@@ -34,6 +34,7 @@
         <a href="#about">About</a>
         <a href="#projects">Works</a>
         <a href="#contact">Contact</a>
+        <button type="button" class="nav-tank" data-tank-start>戦車発進！</button>
         <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="nav-cta" target="_blank" rel="noopener noreferrer">Play Demo</a>
       </div>
     </nav>
@@ -46,6 +47,7 @@
         <div class="hero-actions">
           <a href="#projects" class="btn btn-primary">制作実績を見る</a>
           <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">帰巣本能を遊ぶ</a>
+          <button type="button" class="btn btn-tank" data-tank-start>戦車発進！</button>
         </div>
         <div class="hero-profile">
           <div>
@@ -75,6 +77,8 @@
           <li>TypeScript / React</li>
           <li>Unity / Godot</li>
           <li>Expo</li>
+          <li>MCP / Claude Code</li>
+          <li>Cloudflare Workers</li>
           <li>Claude API</li>
           <li>GitHub Actions</li>
           <li>Data Pipeline</li>
@@ -138,6 +142,17 @@
               <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="btn btn-primary" target="_blank" rel="noopener noreferrer">ブラウザで遊ぶ →</a>
               <a href="https://github.com/koyomivanp/okaasan-ni-tsuiteiku" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">GitHub →</a>
             </div>
+          </div>
+        </article>
+
+        <article class="project-card featured reveal">
+          <div class="card-thumb thumb-screenshot">
+            <img src="assets/kairo-no-majo-battle.jpg" alt="回路の魔女 — 上で主人公と敵が向き合い、下の回路に光の波が流れる戦闘の試作画面" loading="lazy">
+          </div>
+          <div class="card-body">
+            <span class="tag game">Unity 6 · C# · 制作中</span>
+            <h3>回路の魔女</h3>
+            <p>石板の回路に光の波を流し、光が届いた順に魔法が発動するオートバトルのローグライク。石板のつなぎ方で技の順番と同時発動が決まり、輪を作ると波が速くなる。光の届く順番の計算と戦闘の進行を分けて作り、「回路と光の波」「技と戦闘」「ドット風の見た目」の3つの試作まで進めています。</p>
           </div>
         </article>
 
@@ -276,6 +291,33 @@
           </div>
         </article>
 
+        <article class="project-card compact reveal">
+          <div class="card-body">
+            <span class="tag dev">Python · MCP · OSS</span>
+            <h3>Otohiroi（音拾い）MCP</h3>
+            <p>AI と作ったゲームに残りがちな「ピッ」という仮の合成音を見つけて、合う効果音に差し替える MCP サーバー。ゲームのフォルダを読み込んで音の鳴る場面を拾い、場面ごとに候補を試聴して選ぶとコードに反映します。素材サイトは規約と robots.txt を確かめ、自動で取ってよい入手元だけを使います。</p>
+            <div class="card-links">
+              <a href="https://github.com/koyomivanp/otohiroi-mcp" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">GitHub →</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-card compact reveal">
+          <div class="card-body">
+            <span class="tag dev">Cloudflare Workers · D1 · Discord Bot · 未公開</span>
+            <h3>ルルステ厳選くん</h3>
+            <p>スプラトゥーン3 の X マッチで、好きなステージの組み合わせが来る時間帯だけを Discord の DM で知らせる bot。ステージに S〜D と NG の好みを付けると、組み合わせを点数にして「どこから上を知らせるか」を選べます。設定ページとまとめ通知・開始前の通知まで、手元で動かして確かめています。</p>
+          </div>
+        </article>
+
+        <article class="project-card compact reveal">
+          <div class="card-body">
+            <span class="tag dev">Claude Code · Agent · 自動化</span>
+            <h3>自分用の AI デスク</h3>
+            <p>Claude Code のスキルと定期実行のルーチンに、スマホで見る非公開の管理画面を組み合わせた自分用ツール群。作っているゲームの進み具合と次の一手をまとめる「ゲームデスク」、X の投稿案の承認と予約を回す「X デスク」、東海のイベントやゲームの話題を毎朝集める「朝のまとめ」など。外に出る操作は、必ず画面で○を押してから進む作りにしています。</p>
+          </div>
+        </article>
+
         <!-- 問題道場の席。作品として出せるようになったら、リンクを足して「準備中」を外す -->
         <article class="project-card compact reveal">
           <div class="card-body">
@@ -395,5 +437,6 @@
       });
     }
   </script>
+  <script src="assets/tank.js?v=1"></script>
 </body>
 </html>

@@ -671,6 +671,131 @@ footer .footer-links a {
 
 footer .footer-links a:hover { color: var(--p5-red); }
 
+/* ---- 戦車発進！ ---- */
+button.btn { cursor: pointer; }
+
+.btn-tank {
+  background: #fff;
+  color: #000;
+  box-shadow: 4px 4px 0 var(--p5-red);
+}
+.btn-tank:hover { background: #e5e5e5; }
+.btn-tank.is-on { background: var(--surface2); color: var(--text); }
+
+nav .nav-tank {
+  padding: 7px 14px;
+  background: #fff;
+  color: #000;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 var(--p5-red);
+  transform: skewX(-8deg);
+  cursor: pointer;
+}
+nav .nav-tank:hover { background: #e5e5e5; }
+nav .nav-tank.is-on { background: var(--surface2); color: var(--text); }
+
+.tank-on { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* 遊んでいる間は文字の位置が動かないように、出てくる動きと浮く動きを止める */
+.tank-on .reveal { opacity: 1; transform: none; transition: none; }
+.tank-on .project-card,
+.tank-on .project-card:hover { transition: none; transform: none; }
+
+.tank-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 250;
+}
+
+.tank-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  background: rgba(8, 8, 8, 0.94);
+  border: 2px solid #000;
+  box-shadow: 4px 4px 0 var(--p5-red);
+  font-size: 0.85rem;
+}
+
+.tank-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+.tank-stats b { font-family: var(--font-en); font-size: 1.15rem; letter-spacing: 0.1em; color: var(--p5-red); }
+.tank-stats .danger { color: #ff8fa3; font-weight: 700; }
+
+.tank-quit {
+  margin-left: auto;
+  padding: 4px 12px;
+  background: var(--surface2);
+  color: var(--text);
+  border: 2px solid #000;
+  font: inherit;
+  font-weight: 700;
+  transform: skewX(-8deg);
+  cursor: pointer;
+}
+.tank-quit:hover { background: var(--p5-red); }
+
+.tank-hint { margin-top: 4px; color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
+
+.tank-banner {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 300;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.tank-banner.show { opacity: 1; }
+.tank-banner .big {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 9vw, 4.8rem);
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 4px 4px 0 var(--p5-red), 6px 6px 0 #000;
+  transform: skewX(-8deg);
+}
+.tank-banner .sub {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 14px;
+  background: #000;
+  border: 2px solid var(--p5-red);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.tank-banner .actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+  pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  nav .nav-tank { display: none; }
+  .tank-hint { font-size: 0.68rem; }
+}
+
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: 1fr;
