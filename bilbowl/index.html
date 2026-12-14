@@ -81,7 +81,7 @@ const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
  const mass=w*h*d*.16*((lm&&lm.massK)||1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
  const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,parts:[]};body.userData=b;
- body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed){b.chain=Math.max(b.chain,o.chain+1)}if(o.kind==='ball'&&!b.destroyed){b.chain=Math.max(b.chain,0);if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
+ body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain){b.chain=o.chain+1;b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
  buildings.push(b);return b}
 let lastCrash=0;
@@ -116,7 +116,7 @@ function layout(){
 }
 
 // ---------- 爆発 ----------
-const fx=[];let shake=0;const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
+const fx=[];let shake=0;const CHAIN_MAX=10;const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;sndBoom();shake=1.2;
  const p=tk.body.position;const R=30;
  for(const o of tanks){if(!o.exploded&&o!==tk&&Math.hypot(o.body.position.x-p.x,o.body.position.z-p.z)<R*1.15&&!pendingBooms.includes(o)){setTimeout(()=>{if(!o.exploded&&!pendingBooms.includes(o))pendingBooms.push(o)},150+MU()*220)}}
@@ -133,7 +133,7 @@ const deltaEl=document.getElementById('delta');let shown=0,deltaSum=0,deltaT=nul
 // 合計は滑らかにカウントアップ。連鎖の間の加算は「+○○億」1行にまとめて増やし、止まって約1秒で消す
 function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);if(Math.abs(money-shown)<.05)shown=money;moneyEl.textContent=fmt(shown)}
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
-function award(v,label,x,y,z,chain){const mul=1+.25*chain;const add=Math.round(v*mul*10)/10;money=Math.round((money+add)*10)/10;
+function award(v,label,x,y,z,chain){const mul=1+.25*Math.min(chain,CHAIN_MAX);const add=Math.round(v*mul*10)/10;money=Math.round((money+add)*10)/10;
  sndCoin(Math.min(8,chain));
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
@@ -167,7 +167,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- for(const b of buildings)b.pushed=false;state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
+ for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
 
 
 // ---------- ランキング ----------
@@ -182,7 +182,7 @@ async function rkTop(){if(RK.url){try{return await rpc('bb_top')}catch(e){}}retu
 async function rkSubmit(name,score){const row={name,score};if(RK.url){try{await rpc('bb_submit',{p_name:name,p_score:score});return}catch(e){}}
  const a=lsGet('bb_local',[]);a.push(row);a.sort((x,y)=>y.score-x.score);lsSet('bb_local',a.slice(0,10))}
 async function rkShow(){rkEl.innerHTML='';const top=await rkTop();top.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(rkMine&&r.name===rkMine.name&&Math.abs(r.score-rkMine.score)<.05)li.className='me';const a=document.createElement('span'),b=document.createElement('span');a.textContent=(i+1)+'. '+r.name;b.textContent=fmt(+r.score);li.append(a,b);rkEl.appendChild(li)})}
-rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!name||rkMine)return;lsSet('bb_name',name);const sc=Math.min(3000,Math.round(money*10)/10);rkMine={name,score:sc};rkSend.disabled=true;await rkSubmit(name,sc);rkForm.style.display='none';rkShow()};
+rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!name||rkMine)return;lsSet('bb_name',name);const sc=Math.min(100000,Math.round(money*10)/10);rkMine={name,score:sc};rkSend.disabled=true;await rkSubmit(name,sc);rkForm.style.display='none';rkShow()};
 
 // ---------- 進行 ----------
 function finishThrow(){const gained=buildings.filter(b=>b.destroyed).length;
@@ -258,5 +258,5 @@ setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 renderer.setAnimationLoop(step);
-window.__bb={get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
