@@ -3,18 +3,18 @@
 <title>ビルボウル（仮）</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd4ff;font-family:sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh}
-#hud{position:fixed;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 2px 0 #0006;font-weight:bold;pointer-events:none}
+canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh;z-index:0}
+#hud{z-index:2;position:fixed;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 2px 0 #0006;font-weight:bold;pointer-events:none}
 #money{font-size:34px;transition:transform .08s}
 #money.pop{transform:scale(1.35)}
 #sub{font-size:15px;text-align:right;line-height:1.5}
-#hint{position:fixed;left:0;right:0;bottom:26px;padding:0 18px;box-sizing:border-box;text-align:center;color:#fff;font-size:20px;font-weight:bold;text-shadow:0 2px 0 #0007;pointer-events:none;transition:opacity .5s}
-.pop{position:fixed;font-weight:900;color:#ffe14a;text-shadow:0 2px 0 #b23,0 0 8px #0008;pointer-events:none;white-space:nowrap;animation:up 1.2s ease-out forwards}
+#hint{z-index:2;position:fixed;left:0;right:0;bottom:26px;padding:0 18px;box-sizing:border-box;text-align:center;color:#fff;font-size:20px;font-weight:bold;text-shadow:0 2px 0 #0007;pointer-events:none;transition:opacity .5s}
+.pop{z-index:4;position:fixed;font-weight:900;color:#ffe14a;text-shadow:0 2px 0 #b23,0 0 8px #0008;pointer-events:none;white-space:nowrap;animation:up 1.2s ease-out forwards}
 @keyframes up{0%{transform:translate(-50%,0) scale(.6);opacity:1}25%{transform:translate(-50%,-18px) scale(1.3)}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
-#big{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:72px;font-weight:900;color:#ff3b30;text-shadow:0 4px 0 #fff,0 0 20px #fff;pointer-events:none;opacity:0;transition:opacity .2s}
-#res{position:fixed;inset:0;background:#000a;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#big{z-index:3;position:fixed;left:0;right:0;top:34%;text-align:center;font-size:72px;font-weight:900;color:#ff3b30;text-shadow:0 4px 0 #fff,0 0 20px #fff;pointer-events:none;opacity:0;transition:opacity .2s}
+#res{z-index:8;position:fixed;inset:0;background:#000a;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 #res b{font-size:46px;color:#ffe14a}
-#rkForm{display:flex;gap:8px;align-items:center}#rkName{font-size:20px;padding:8px 12px;border:0;border-radius:20px;width:150px;text-align:center}#rkForm button,#res #rkSend{font-size:18px;padding:8px 20px;margin:0}#rkList{margin:4px 0 0;padding:0;list-style:none;font-size:16px;line-height:1.55;min-width:250px;max-height:30vh;overflow:auto;text-align:left}#rkList li{display:flex;gap:10px;justify-content:space-between;padding:0 8px}#rkList li.me{color:#ffe14a;font-weight:bold}#topBtn{position:fixed;right:14px;bottom:78px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:13px;font-weight:bold;box-shadow:0 2px 0 #0004}#topBtn.on{background:#ffd34e}#res button{font-size:22px;padding:12px 30px;border:0;border-radius:30px;background:#ffd34e;font-weight:bold;margin-top:12px}
+#rkForm{display:flex;gap:8px;align-items:center}#rkName{font-size:20px;padding:8px 12px;border:0;border-radius:20px;width:150px;text-align:center}#rkForm button,#res #rkSend{font-size:18px;padding:8px 20px;margin:0}#rkList{margin:4px 0 0;padding:0;list-style:none;font-size:16px;line-height:1.55;min-width:250px;max-height:30vh;overflow:auto;text-align:left}#rkList li{display:flex;gap:10px;justify-content:space-between;padding:0 8px}#rkList li.me{color:#ffe14a;font-weight:bold}#topBtn{position:fixed;right:14px;top:92px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:13px;font-weight:bold;box-shadow:0 2px 0 #0004}#topBtn.on{background:#ffd34e}#res button{font-size:22px;padding:12px 30px;border:0;border-radius:30px;background:#ffd34e;font-weight:bold;margin-top:12px}
 </style></head><body>
 <div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint">画面を上へスワイプして玉を投げる（払う速さと向き、最後に指を曲げるとカーブ）</div>
@@ -133,7 +133,7 @@ addEventListener('pointermove',e=>{if(down)pts.push({x:e.clientX,y:e.clientY,t:p
 addEventListener('pointerup',()=>{if(!down)return;down=false;if(state!=='aim'||pts.length<3)return;launch()});
 function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts[pts.length-1].t;const rec=pts.filter(p=>now-p.t<140);if(rec.length<2)return;const a=rec[0],b=rec[rec.length-1];const dt=Math.max(16,b.t-a.t);const vx=(b.x-a.x)/dt*1000,vy=(b.y-a.y)/dt*1000;
  if(vy>-200){return} // 上へ払っていない
- const speed=Math.hypot(vx,vy);const power=Math.max(.1,Math.min(1,(speed-300)/2200));
+ const speed=Math.hypot(vx,vy);const power=Math.max(.1,(speed-300)/2200); // 上限なし：速く払うほど際限なく速く飛ぶ
  const yaw=Math.max(-.7,Math.min(.7,vx/Math.abs(vy)*.55));
  // スピン：スワイプ全体の最初と最後の向きの差
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
@@ -185,7 +185,8 @@ function step(){const dt=Math.min(.033,clock.getDelta());tick(dt);cam(dt);render
 function tick(dt){
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
- world.step(1/60,dt,3);if(pendingBoom){pendingBoom=false;explode()}
+ const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
+ if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBoom){pendingBoom=false;explode()}
  // 同期
  for(const b of buildings){if(!b.broken){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion);
    if(!b.destroyed&&(tilt(b.body)>40*Math.PI/180||Math.hypot(b.body.position.x-b.x0,b.body.position.z-b.z0)>9)){breakBuilding(b);b.destroyed=true;award(b.value,'',b.body.position.x,b.body.position.y+b.h/2,b.body.position.z,b.chain)}}
