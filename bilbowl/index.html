@@ -27,16 +27,16 @@ import * as CANNON from 'cannon-es';
 
 // ---------- 基本 ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,70,170);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,90,260);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.5,400);
 let PK=0; // 縦長の画面ほど1に近づく：視野を広げ、カメラを高く・後ろに引く
 function fit(){const w=Math.max(1,Math.round(visualViewport?visualViewport.width:innerWidth)),h=Math.max(1,Math.round(visualViewport?visualViewport.height:innerHeight));renderer.setSize(w,h,false);const a=w/h;PK=a<1?Math.min(1,(1-a)/.55):0;camera.aspect=a;camera.fov=a<1?Math.min(72,2*Math.atan(Math.tan(37.5*Math.PI/180)/a)*180/Math.PI):58;camera.updateProjectionMatrix()}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 fit();setTimeout(fit,300);setTimeout(fit,1200);
 scene.add(new THREE.HemisphereLight(0xffffff,0x88aa66,.9));
-const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.position.set(30,60,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.far=200;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.position.set(30,60,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.far=260;scene.add(sun);
 
-const world=new CANNON.World({gravity:new CANNON.Vec3(0,-30,0)});world.solver.iterations=14;world.allowSleep=true;
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-30,0)});world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;
 const mGround=new CANNON.Material('g'),mBld=new CANNON.Material('b'),mBall=new CANNON.Material('ball');
 world.addContactMaterial(new CANNON.ContactMaterial(mGround,mBld,{friction:1.2,restitution:.05}));
 world.addContactMaterial(new CANNON.ContactMaterial(mBld,mBld,{friction:.45,restitution:.05}));
@@ -45,7 +45,7 @@ world.addContactMaterial(new CANNON.ContactMaterial(mBall,mGround,{friction:.005
 const gBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:mGround});gBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(gBody);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x7ccf7a}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // 道路（見た目だけ）
-for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(120,3),new THREE.MeshStandardMaterial({color:0x666a73}));r.rotation.x=-Math.PI/2;r.position.set(0,.02,-8-i*12);scene.add(r)}
+for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(190,3),new THREE.MeshStandardMaterial({color:0x666a73}));r.rotation.x=-Math.PI/2;r.position.set(0,.02,-8-i*12);scene.add(r)}
 
 // ---------- 音 ----------
 let ac=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
@@ -57,20 +57,31 @@ const sndCoin=(k)=>tone(520+k*60,.12,.15,'square',900+k*60);
 
 // ---------- 街 ----------
 const MU=()=>Math.random();
-const buildings=[];let tank=null;let seedPal=[0xff8fa3,0xffc46b,0x8fd3ff,0xb48cff,0x7be0a5,0xffe14a,0xff9f6b];
+const buildings=[];const tanks=[];let seedPal=[0xff8fa3,0xffc46b,0x8fd3ff,0xb48cff,0x7be0a5,0xffe14a,0xff9f6b];
 function facade(w,h,color){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);
  const cols=Math.max(2,Math.round(w/1.8)),rows=Math.max(3,Math.round(h/2.2));const cw=128/cols,rh=256/rows;
  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){g.fillStyle=Math.random()<.35?'#fff3a0':'#3b4a66';g.fillRect(k*cw+cw*.2,r*rh+rh*.22,cw*.6,rh*.55)}
  if(Math.random()<.5){g.fillStyle='#fff';g.fillRect(8,6,112,22);g.fillStyle='#d33';g.font='bold 18px sans-serif';g.fillText(['BAR','HOTEL','CAFE','BANK','SHOP'][Math.floor(MU()*5)],14,24)}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function agedTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#8c8678';g.fillRect(0,0,128,256);
+ for(let r=0;r<10;r++)for(let k=0;k<4;k++){g.fillStyle=Math.random()<.4?'#1b1b1b':(Math.random()<.5?'#586270':'#6c7782');g.fillRect(k*32+7,r*25+6,18,15)}
+ g.strokeStyle='#4a463c';g.lineWidth=2;for(let i=0;i<7;i++){g.beginPath();let x=Math.random()*128,y=Math.random()*256;g.moveTo(x,y);for(let j=0;j<4;j++){x+=(Math.random()-.5)*26;y+=10+Math.random()*16;g.lineTo(x,y)}g.stroke()}
+ g.fillStyle='#3a2a1a33';for(let i=0;i<5;i++)g.fillRect(Math.random()*110,0,8+Math.random()*10,60+Math.random()*190);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function steelTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#5b6f84';g.fillRect(0,0,128,256);g.strokeStyle='#27333f';g.lineWidth=3;
+ for(let r=0;r<8;r++){g.strokeRect(2,r*32+2,124,28);g.beginPath();g.moveTo(2,r*32+2);g.lineTo(126,r*32+30);g.moveTo(126,r*32+2);g.lineTo(2,r*32+30);g.stroke()}
+ g.fillStyle='#ffe9a0';for(let i=0;i<10;i++)g.fillRect(8+Math.random()*100,8+Math.random()*236,10,7);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function shopTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');const cols=['#f6d6a8','#cfe8d5','#f3c6d2','#cfdcf3'];g.fillStyle=cols[Math.floor(Math.random()*cols.length)];g.fillRect(0,0,256,128);
+ g.fillStyle='#fff';g.fillRect(10,8,236,26);g.fillStyle='#d33';g.font='bold 20px sans-serif';g.fillText(['MARKET','MART','SHOP','CAFE','MALL'][Math.floor(Math.random()*5)],18,28);
+ for(let i=0;i<16;i++){g.fillStyle=i%2?'#e53935':'#fff';g.fillRect(10+i*14.75,40,14.75,16)}
+ g.fillStyle='#2a3b55';g.fillRect(10,60,236,44);g.fillStyle='#ffe9a0';for(let i=0;i<9;i++)g.fillRect(16+i*26,66,18,32);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function makeMesh(w,h,d,tex,color){const side=new THREE.MeshStandardMaterial({map:tex});const cap=new THREE.MeshStandardMaterial({color});const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,cap,cap,side,side]);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?c2:c1;g.fillRect(0,i*256/n,64,256/n)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function brickTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#b5493a';g.fillRect(0,0,256,128);g.fillStyle='#f2e6c8';for(let k=0;k<8;k++)g.fillRect(k*32+8,30,16,40);g.fillStyle='#6b2a22';g.fillRect(0,100,256,6);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:9},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:12},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:6}];
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
- const mass=w*h*d*.16;const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
- const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10)/10,parts:[]};body.userData=b;
- body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed){b.chain=Math.max(b.chain,o.chain+1)}if(o.kind==='ball'&&!b.destroyed){b.chain=Math.max(b.chain,0)}
+ const mass=w*h*d*.16*((lm&&lm.massK)||1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
+ const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,parts:[]};body.userData=b;
+ body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed){b.chain=Math.max(b.chain,o.chain+1)}if(o.kind==='ball'&&!b.destroyed){b.chain=Math.max(b.chain,0);if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
  buildings.push(b);return b}
 let lastCrash=0;
@@ -80,28 +91,39 @@ function addTank(x,z){const body=new CANNON.Body({mass:60,material:mBld});body.a
  const grp=new THREE.Group();const cyl=new THREE.Mesh(new THREE.CylinderGeometry(3,3,7,20),new THREE.MeshStandardMaterial({color:0xf2f2f2}));cyl.castShadow=true;grp.add(cyl);
  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(3.02,3.02,1.6,20),new THREE.MeshStandardMaterial({color:0xe53935}));grp.add(stripe);
  const top=new THREE.Mesh(new THREE.SphereGeometry(3,20,10,0,7,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xf2f2f2}));top.position.y=3.5;grp.add(top);scene.add(grp);
- tank={kind:'t',body,mesh:grp,exploded:false};body.userData=tank;
- body.addEventListener('collide',e=>{if(tank.exploded)return;const v=e.contact.getImpactVelocityAlongNormal();if(e.body!==gBody&&v>5)pendingBoom=true})}
+ const tk={kind:'t',body,mesh:grp,exploded:false};tanks.push(tk);body.userData=tk;
+ body.addEventListener('collide',e=>{if(tk.exploded)return;const v=e.contact.getImpactVelocityAlongNormal();if(e.body!==gBody&&v>5&&!pendingBooms.includes(tk))pendingBooms.push(tk)})}
 function layout(){
+ settleT=0;
  for(const b of buildings){world.removeBody(b.body);for(const m of b.meshes)scene.remove(m);for(const p of b.parts){world.removeBody(p.body);scene.remove(p.mesh)}}buildings.length=0;
- if(tank){world.removeBody(tank.body);scene.remove(tank.mesh);tank=null}
+ for(const t of tanks){if(!t.exploded){world.removeBody(t.body);scene.remove(t.mesh)}}tanks.length=0;pendingBooms.length=0;
  // 等間隔にならないよう、大きさも向きも位置もばらばらに置く（密な所と空き地ができる）
  const specs=LANDMARKS.map(l=>({...l,yaw:(MU()-.5)*.4,r:Math.max(l.w,l.d)/2*1.15}));
- while(specs.length<100){const big=MU()<.12,w=big?6.5+MU()*3:3.4+MU()*3.4,d=big?6+MU()*3:3.4+MU()*3.4,h=7+MU()*20+MU()*MU()*10;specs.push({w,d,h,yaw:MU()<.4?(MU()-.5)*1.3:0,r:Math.max(w,d)/2*1.15})}
- // ガスタンクは奥の列の端寄り：まっすぐでは届きにくく、曲げて狙う
- const tx=(MU()<.5?-1:1)*(21+MU()*30),tz=-80-MU()*22;addTank(tx,tz);
- const placed=[{x:tx,z:tz,r:4.5}];const dens=(x,z)=>.4+.6*(.5+.5*Math.sin(x*.11+1.3)*Math.cos(z*.09+.7));
- for(const sp of specs){let ok=false;for(let pass=0;pass<2&&!ok;pass++){const gap=pass?.2:1.4;for(let k=0;k<400&&!ok;k++){const x=(MU()-.5)*112,z=-16-MU()*92;if(pass===0&&MU()>dens(x,z))continue;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+sp.r+gap)){placed.push({x,z,r:sp.r});addBuilding(x,z,sp);ok=true}}}}
+ const mk=(o)=>{o.r=Math.max(o.w,o.d)/2*1.15;specs.push(o)};
+ for(let i=0;i<40;i++)mk({w:9+MU()*6,d:6+MU()*3.5,h:5+MU()*4,yaw:MU()<.3?(MU()-.5)*.6:0,tex:shopTex,color:0xf6d6a8,valK:2.2,tiltTh:25,dispTh:6.5}); // 商業ビル：低く横長
+ for(let i=0;i<28;i++)mk({w:4+MU()*2.5,d:4+MU()*2.5,h:10+MU()*14,yaw:(MU()-.5)*.8,tex:agedTex,color:0x8c8678,massK:.55,valK:.6,tiltTh:22,dispTh:7}); // 老朽ビル：倒れやすい
+ for(let i=0;i<26;i++)mk({w:5+MU()*3,d:5+MU()*3,h:14+MU()*16,yaw:MU()<.4?(MU()-.5)*.8:0,tex:steelTex,color:0x5b6f84,massK:3,valK:2.4}); // 鉄筋ビル：頑丈で高額
+ while(specs.length<200){const big=MU()<.12,w=big?6.5+MU()*3:3.4+MU()*3.4,d=big?6+MU()*3:3.4+MU()*3.4,h=7+MU()*20+MU()*MU()*10;mk({w,d,h,yaw:MU()<.4?(MU()-.5)*1.3:0})}
+ specs.sort((p,q)=>q.r-p.r);
+ // 爆発物（ガスタンク）：1基は奥の端寄り、残りは街のあちこち
+ const placed=[];
+ const tpos=[[(MU()<.5?-1:1)*(28+MU()*45),-110-MU()*30]];
+ for(let k=0;k<600&&tpos.length<5;k++){const x=(MU()-.5)*150,z=-26-MU()*104;if(tpos.every(q=>Math.hypot(q[0]-x,q[1]-z)>22))tpos.push([x,z])}
+ for(const q of tpos){addTank(q[0],q[1]);placed.push({x:q[0],z:q[1],r:4.5})}
+ // 等間隔にならないよう、大きさも向きも位置もばらばらに置く（密な所と空き地ができる）
+ const dens=(x,z)=>.4+.6*(.5+.5*Math.sin(x*.09+1.3)*Math.cos(z*.07+.7));
+ for(const sp of specs){let ok=false;for(let pass=0;pass<2&&!ok;pass++){const gap=pass?.2:1.4;for(let k=0;k<500&&!ok;k++){const x=(MU()-.5)*156,z=-16-MU()*134;if(pass===0&&MU()>dens(x,z))continue;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+sp.r+gap)){placed.push({x,z,r:sp.r});addBuilding(x,z,sp);ok=true}}}}
 }
 
 // ---------- 爆発 ----------
-const fx=[];let shake=0,pendingBoom=false;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
-function explode(){if(!tank||tank.exploded)return;tank.exploded=true;sndBoom();shake=1.2;
- const p=tank.body.position;const R=26;
+const fx=[];let shake=0;const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
+function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;sndBoom();shake=1.2;
+ const p=tk.body.position;const R=30;
+ for(const o of tanks){if(!o.exploded&&o!==tk&&Math.hypot(o.body.position.x-p.x,o.body.position.z-p.z)<R*1.15&&!pendingBooms.includes(o)){setTimeout(()=>{if(!o.exploded&&!pendingBooms.includes(o))pendingBooms.push(o)},150+MU()*220)}}
  for(const b of buildings){const dx=b.body.position.x-p.x,dz=b.body.position.z-p.z,dist=Math.hypot(dx,dz);if(dist<R){const f=(1-dist/R);const imp=new CANNON.Vec3(dx/(dist||1)*f*b.body.mass*26,f*b.body.mass*18,dz/(dist||1)*f*b.body.mass*26);b.body.wakeUp();b.body.applyImpulse(imp,new CANNON.Vec3(0,b.h*.4,0));b.chain=Math.max(b.chain,1)}}
  const s=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffa726,transparent:true,opacity:.9}));s.position.set(p.x,p.y+2,p.z);scene.add(s);fx.push({m:s,t:0,kind:'boom'});
  boomLight.position.copy(s.position);boomLight.intensity=8;fx.push({m:boomLight,t:0,kind:'light',keep:true});
- world.removeBody(tank.body);scene.remove(tank.mesh);
+ world.removeBody(tk.body);scene.remove(tk.mesh);
  award(50,'',p.x,p.y+6,p.z,0)}
 
 // ---------- 被害額 ----------
@@ -145,7 +167,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
+ for(const b of buildings)b.pushed=false;state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
 
 
 // ---------- ランキング ----------
@@ -166,11 +188,14 @@ rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!na
 function finishThrow(){const gained=buildings.filter(b=>b.destroyed).length;
  if(throwNo>=2){endRound()}else{setTimeout(()=>newBall(),700)}
  state='wait2'}
-function endRound(){state='result';const n=buildings.filter(b=>b.destroyed).length;const strike=n>=buildings.length;
+const allDown=()=>buildings.length>0&&buildings.every(b=>b.destroyed),roundDone=()=>throwNo>=2||allDown();
+function endRound(){state='result';const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
+ if(strike)award(500,'',0,0,0,0);else if(spare)award(200,'',0,0,0,0);shown=money;moneyEl.textContent=fmt(money);
  const best=Math.max(money,+localStorage.getItem('bb_best')||0);try{localStorage.setItem('bb_best',best)}catch(e){}
  document.getElementById('resTitle').textContent='';document.getElementById('resMoney').textContent='被害額 '+fmt(money);
  document.getElementById('resSub').innerHTML='壊した建物 '+n+' / '+buildings.length+'<br>ベスト '+fmt(best);document.getElementById('res').style.display='flex';
  rkMine=null;rkSend.disabled=false;rkName.value=lsGet('bb_name','');rkForm.style.display=money>0?'flex':'none';rkShow();
+ if(spare){spareFx()}
  if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;if(ac){for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}}}
 document.getElementById('again').onclick=()=>{deltaEl.style.opacity=0;deltaSum=0;shown=0;document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)};
 
@@ -189,19 +214,21 @@ layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK
 const clock=new THREE.Clock();let still=0;
 function step(){const dt=Math.min(.033,clock.getDelta());tick(dt);cam(dt);renderer.render(scene,camera)}
 function tick(dt){
+ settleT+=dt;
  moneyStep(dt);
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
- if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBoom){pendingBoom=false;explode()}
+ if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}
+ if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const k=Math.min(sp,90)*.05*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
  // 同期
  for(const b of buildings){if(!b.broken){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion);
-   if(!b.destroyed&&(tilt(b.body)>40*Math.PI/180||Math.hypot(b.body.position.x-b.x0,b.body.position.z-b.z0)>9)){breakBuilding(b);b.destroyed=true;award(b.value,'',b.body.position.x,b.body.position.y+b.h/2,b.body.position.z,b.chain)}}
+   if(!b.destroyed&&settleT>2&&(tilt(b.body)>b.tiltTh*Math.PI/180||Math.hypot(b.body.position.x-b.x0,b.body.position.z-b.z0)>b.dispTh)){breakBuilding(b);b.destroyed=true;award(b.value,'',b.body.position.x,b.body.position.y+b.h/2,b.body.position.z,b.chain)}}
   else{for(const p of b.parts){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}}}
  // 傾きが小さくても移動して押し流されたら壊れたとみなす（折れなかった建物）
- if(tank&&!tank.exploded){tank.mesh.position.copy(tank.body.position);tank.mesh.quaternion.copy(tank.body.quaternion)}
+ for(const t of tanks){if(!t.exploded){t.mesh.position.copy(t.body.position);t.mesh.quaternion.copy(t.body.quaternion)}}
  ballMesh.position.copy(ball.position);ballMesh.quaternion.copy(ball.quaternion);
- if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-112||Math.abs(ball.position.x)>70||ball.position.y<-5))||wall>8){
+ if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-170||Math.abs(ball.position.x)>100||ball.position.y<-5))||wall>8){
    const hit=buildings.some(b=>b.destroyed);finishThrowCheck()}}
  // エフェクト
  for(const f of fx){f.t+=dt;if(f.kind==='boom'){const k=f.t*18;f.m.scale.setScalar(1+k);f.m.material.opacity=Math.max(0,.9-f.t*1.1)}else if(f.kind==='light'){f.m.intensity=Math.max(0,8-f.t*14)}else if(f.kind==='puff'){f.m.scale.setScalar(f.s*(1+f.t*2));f.m.material.opacity=Math.max(0,.7-f.t*.6)}}
@@ -209,9 +236,9 @@ function tick(dt){
  }
 function cam(dt){
  if(!(state==='aim'&&topView))camera.up.set(0,1,0);
- if(state==='aim'&&topView){camera.position.lerp(new THREE.Vector3(0,95+55*PK,-10-18*PK),.1);camera.up.set(0,0,-1);camera.lookAt(0,0,-58)}
+ if(state==='aim'&&topView){camera.position.lerp(new THREE.Vector3(0,150+80*PK,-30-22*PK),.1);camera.up.set(0,0,-1);camera.lookAt(0,0,-84)}
  else if(state==='aim'){camera.up.set(0,1,0);camera.position.lerp(new THREE.Vector3(0,12+9*PK,48+1*PK),.08);camera.lookAt(0,5-6*PK,-20-24*PK)}
- else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-95);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+7*PK,tz),.045);
+ else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-150);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+7*PK,tz),.045);
   lookT.lerp(new THREE.Vector3(bp.x,Math.max(bp.y,1)+1,bp.z-9),.06);camera.lookAt(lookT);
   // 見切れ防止：球が画面の端に寄ったら、中央へ戻す力を強める
   const q=new THREE.Vector3(bp.x,bp.y,bp.z).project(camera);if(Math.abs(q.x)>.5||q.y<-.55||q.y>.55||q.z>1){lookT.lerp(new THREE.Vector3(bp.x,bp.y+1,bp.z),.3);camera.position.x+=(bp.x*.6-camera.position.x)*.15;camera.lookAt(lookT)}}
@@ -220,15 +247,16 @@ function cam(dt){
 let waitAt=0;
 function finishThrowCheck(){if(state!=='fly')return;state='wait2';waitAt=performance.now();
  const hit=buildings.some(b=>b.destroyed);if(!hit&&money===0&&throwNo===1){{shake=.5}}
- setTimeout(()=>{if(throwNo>=2)endRound();else newBall()},900)}
+ setTimeout(()=>{if(roundDone())endRound();else newBall()},900)}
+function spareFx(){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#ffd34e;pointer-events:none;opacity:.7;transition:opacity 1s;z-index:7';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1200);shake=.8;for(let i=0;i<18;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(18+Math.random()*16)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.2+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*540)+'deg)',20+Math.random()*500);setTimeout(()=>c.remove(),3000)}}
 function strikeFx(){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;opacity:1;transition:opacity 1.2s';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1400);shake=1.5;for(let i=0;i<40;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(20+Math.random()*24)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.5+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*720)+'deg)',20+Math.random()*600);setTimeout(()=>c.remove(),3500)}}
 function flash(t){bigEl.textContent=t;bigEl.style.fontSize='44px';bigEl.style.opacity=1;setTimeout(()=>{bigEl.style.opacity=0;bigEl.style.fontSize='72px'},1400)}
 
 // 見張り：飛んだまま・待ったまま動かなくなったら、実時間で強制的に次へ進める
-setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500)finishThrowCheck();else if(state==='wait2'&&now-waitAt>2600){if(throwNo>=2)endRound();else newBall()}},600);
+setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500)finishThrowCheck();else if(state==='wait2'&&now-waitAt>2600){if(roundDone())endRound();else newBall()}},600);
 // 想定外の JS エラーが出たら画面の隅に小さく出す（原因をつかむため）
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 renderer.setAnimationLoop(step);
-window.__bb={get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){pendingBoom=true},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tank?tank.exploded:"gone",state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
