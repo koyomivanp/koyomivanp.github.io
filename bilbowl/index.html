@@ -14,12 +14,12 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 #big{z-index:3;position:fixed;left:0;right:0;top:34%;text-align:center;font-size:72px;font-weight:900;color:#ff3b30;text-shadow:0 4px 0 #fff,0 0 20px #fff;pointer-events:none;opacity:0;transition:opacity .2s}
 #res{z-index:8;position:fixed;inset:0;background:#000a;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 #res b{font-size:46px;color:#ffe14a}
-#rkForm{display:flex;gap:8px;align-items:center}#rkName{font-size:20px;padding:8px 12px;border:0;border-radius:20px;width:150px;text-align:center}#rkForm button,#res #rkSend{font-size:18px;padding:8px 20px;margin:0}#rkList{margin:4px 0 0;padding:0;list-style:none;font-size:16px;line-height:1.55;min-width:250px;max-height:30vh;overflow:auto;text-align:left}#rkList li{display:flex;gap:10px;justify-content:space-between;padding:0 8px}#rkList li.me{color:#ffe14a;font-weight:bold}#topBtn{position:fixed;right:14px;top:92px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:13px;font-weight:bold;box-shadow:0 2px 0 #0004}#topBtn.on{background:#ffd34e}#delta{position:fixed;left:14px;top:56px;z-index:2;pointer-events:none;font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0007;opacity:0;transition:opacity .4s}#res button{font-size:22px;padding:12px 30px;border:0;border-radius:30px;background:#ffd34e;font-weight:bold;margin-top:12px}
+#rkForm{display:flex;gap:8px;align-items:center}#rkName{font-size:20px;padding:8px 12px;border:0;border-radius:20px;width:150px;text-align:center}#rkForm button,#res #rkSend{font-size:18px;padding:8px 20px;margin:0}#res #rkRename{font-size:13px;padding:5px 14px;margin:2px 0 0;background:#fff3;color:#fff}#rkList{margin:4px 0 0;padding:0;list-style:none;font-size:16px;line-height:1.55;min-width:250px;max-height:30vh;overflow:auto;text-align:left}#rkList li{display:flex;gap:10px;justify-content:space-between;padding:0 8px}#rkList li.me{color:#ffe14a;font-weight:bold}#topBtn{position:fixed;right:14px;top:92px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:13px;font-weight:bold;box-shadow:0 2px 0 #0004}#topBtn.on{background:#ffd34e}#delta{position:fixed;left:14px;top:56px;z-index:2;pointer-events:none;font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0007;opacity:0;transition:opacity .4s}#res button{font-size:22px;padding:12px 30px;border:0;border-radius:30px;background:#ffd34e;font-weight:bold;margin-top:12px}
 </style></head><body>
 <div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint">画面を上へスワイプして玉を投げる（払う速さと向き、最後に指を曲げるとカーブ）</div>
 <div id="delta"></div><div id="big"></div><button id="topBtn">俯瞰</button>
-<div id="res"><div id="resTitle" style="font-size:30px"></div><b id="resMoney"></b><div id="resSub"></div><div id="rkForm"><input id="rkName" maxlength="12" placeholder="名前" autocomplete="off"><button id="rkSend">登録</button></div><ol id="rkList"></ol><button id="again">もう一回</button></div>
+<div id="res"><div id="resTitle" style="font-size:30px"></div><b id="resMoney"></b><div id="resSub"></div><div id="rkForm"><input id="rkName" maxlength="12" placeholder="名前" autocomplete="off"><button id="rkSend">登録</button></div><ol id="rkList"></ol><button id="rkRename" style="display:none">名前変更</button><button id="again">もう一回</button></div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","cannon-es":"https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -201,7 +201,13 @@ async function rkTop(){if(RK.url){try{return await rpc('bb_top')}catch(e){}}retu
 async function rkSubmit(name,score){const row={name,score};if(RK.url){try{await rpc('bb_submit',{p_name:name,p_score:score});return}catch(e){}}
  const a=lsGet('bb_local',[]);a.push(row);a.sort((x,y)=>y.score-x.score);lsSet('bb_local',a.slice(0,10))}
 async function rkShow(){rkEl.innerHTML='';const top=await rkTop();top.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(rkMine&&r.name===rkMine.name&&Math.abs(r.score-rkMine.score)<.05)li.className='me';const a=document.createElement('span'),b=document.createElement('span');a.textContent=(i+1)+'. '+r.name;b.textContent=fmt(+r.score);li.append(a,b);rkEl.appendChild(li)})}
-rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!name||rkMine)return;lsSet('bb_name',name);const sc=Math.min(100000,Math.round(money*10)/10);rkMine={name,score:sc};rkSend.disabled=true;await rkSubmit(name,sc);rkForm.style.display='none';rkShow()};
+let rkMode='first';const rkRename=document.getElementById('rkRename');
+const clampScore=()=>Math.min(100000,Math.round(money*10)/10);
+async function autoSubmit(name){const sc=clampScore();rkMine={name,score:sc};await rkSubmit(name,sc);rkShow()}
+rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!name)return;lsSet('bb_name',name);
+ if(rkMode==='rename'){rkForm.style.display='none';rkRename.style.display='inline-block';rkMode='first';return} // 名前だけ変える（今回の記録は前の名前で登録済み）
+ if(rkMine)return;rkSend.disabled=true;await autoSubmit(name);rkForm.style.display='none';rkRename.style.display='inline-block'};
+rkRename.onclick=()=>{rkMode='rename';rkName.value=lsGet('bb_name','');rkForm.style.display='flex';rkRename.style.display='none';rkSend.disabled=false}
 
 // ---------- 進行 ----------
 function finishThrow(){const gained=buildings.filter(b=>b.destroyed).length;
@@ -213,7 +219,8 @@ function endRound(){state='result';const n=buildings.filter(b=>b.destroyed).leng
  const best=Math.max(money,+localStorage.getItem('bb_best')||0);try{localStorage.setItem('bb_best',best)}catch(e){}
  document.getElementById('resTitle').textContent='';document.getElementById('resMoney').textContent='被害額 '+fmt(money);
  document.getElementById('resSub').innerHTML='壊した建物 '+n+' / '+buildings.length+'<br>ベスト '+fmt(best);document.getElementById('res').style.display='flex';
- rkMine=null;rkSend.disabled=false;rkName.value=lsGet('bb_name','');rkForm.style.display=money>0?'flex':'none';rkShow();
+ rkMine=null;rkMode='first';rkSend.disabled=false;const savedName=lsGet('bb_name','');rkName.value=savedName;
+ if(money>0&&savedName){rkForm.style.display='none';rkRename.style.display='inline-block';autoSubmit(savedName)}else{rkForm.style.display=money>0?'flex':'none';rkRename.style.display='none';rkShow()}
  if(spare){spareFx()}
  if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;if(ac){for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}}}
 document.getElementById('again').onclick=()=>{deltaEl.style.opacity=0;deltaSum=0;shown=0;document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)};
