@@ -67,9 +67,9 @@ function makeMesh(w,h,d,tex,color){const side=new THREE.MeshStandardMaterial({ma
 function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?c2:c1;g.fillRect(0,i*256/n,64,256/n)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function brickTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#b5493a';g.fillRect(0,0,256,128);g.fillStyle='#f2e6c8';for(let k=0;k<8;k++)g.fillRect(k*32+8,30,16,40);g.fillStyle='#6b2a22';g.fillRect(0,100,256,6);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:9},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:12},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:6}];
-function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;color=lm.color}const tex=lm?lm.tex():facade(w,h,color);
- const mass=w*h*d*.16;const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);world.addBody(body);
- const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:lm?lm.value:Math.round(w*d*h*.02*10)/10,parts:[]};body.userData=b;
+function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
+ const mass=w*h*d*.16;const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
+ const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10)/10,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed){b.chain=Math.max(b.chain,o.chain+1)}if(o.kind==='ball'&&!b.destroyed){b.chain=Math.max(b.chain,0)}
   const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
  buildings.push(b);return b}
@@ -85,11 +85,14 @@ function addTank(x,z){const body=new CANNON.Body({mass:60,material:mBld});body.a
 function layout(){
  for(const b of buildings){world.removeBody(b.body);for(const m of b.meshes)scene.remove(m);for(const p of b.parts){world.removeBody(p.body);scene.remove(p.mesh)}}buildings.length=0;
  if(tank){world.removeBody(tank.body);scene.remove(tank.mesh);tank=null}
- const slots=[];for(let r=0;r<9;r++)for(let c=0;c<12;c++)slots.push([(c-5.5)*9.6+(MU()-.5)*1.2,-14-r*10.5+(MU()-.5)*1.2]);
+ // 等間隔にならないよう、大きさも向きも位置もばらばらに置く（密な所と空き地ができる）
+ const specs=LANDMARKS.map(l=>({...l,yaw:(MU()-.5)*.4,r:Math.max(l.w,l.d)/2*1.15}));
+ while(specs.length<100){const big=MU()<.12,w=big?6.5+MU()*3:3.4+MU()*3.4,d=big?6+MU()*3:3.4+MU()*3.4,h=7+MU()*20+MU()*MU()*10;specs.push({w,d,h,yaw:MU()<.4?(MU()-.5)*1.3:0,r:Math.max(w,d)/2*1.15})}
  // ガスタンクは奥の列の端寄り：まっすぐでは届きにくく、曲げて狙う
- const back=slots.filter(q=>q[1]<-76&&Math.abs(q[0])>20);const ti=slots.indexOf(back[Math.floor(MU()*back.length)]);const tankSlot=slots.splice(ti,1)[0];
- slots.sort(()=>MU()-.5);addTank(tankSlot[0],tankSlot[1]);
- for(let i=0;i<100;i++)addBuilding(slots[i][0],slots[i][1],i<LANDMARKS.length?LANDMARKS[i]:null)}
+ const tx=(MU()<.5?-1:1)*(21+MU()*30),tz=-80-MU()*22;addTank(tx,tz);
+ const placed=[{x:tx,z:tz,r:4.5}];const dens=(x,z)=>.4+.6*(.5+.5*Math.sin(x*.11+1.3)*Math.cos(z*.09+.7));
+ for(const sp of specs){let ok=false;for(let pass=0;pass<2&&!ok;pass++){const gap=pass?.2:1.4;for(let k=0;k<400&&!ok;k++){const x=(MU()-.5)*112,z=-16-MU()*92;if(pass===0&&MU()>dens(x,z))continue;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+sp.r+gap)){placed.push({x,z,r:sp.r});addBuilding(x,z,sp);ok=true}}}}
+}
 
 // ---------- 爆発 ----------
 const fx=[];let shake=0,pendingBoom=false;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
@@ -109,7 +112,7 @@ function award(v,label,x,y,z,chain){const mul=1+.25*chain;const add=Math.round(v
 function updSub(){const n=buildings.filter(b=>b.destroyed).length;subEl.innerHTML='投 '+Math.min(throwNo+(state==='aim'?1:0),2)+' / 2<br>壊した '+n+' / '+buildings.length}
 
 // ---------- 球 ----------
-let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
+const lookT=new THREE.Vector3(0,5,-20);let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
 const BALL_R=5.5,START=new CANNON.Vec3(0,BALL_R,30);
 function newBall(){if(ball){world.removeBody(ball);scene.remove(ballMesh)}
  ball=new CANNON.Body({mass:7000,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(BALL_R));ball.position.copy(START);ball.userData={kind:'ball'};world.addBody(ball);
@@ -136,7 +139,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- state='fly';flightT=0;launchAt=performance.now();throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
+ state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
 
 
 // ---------- ランキング ----------
@@ -190,7 +193,7 @@ function tick(dt){
  // 傾きが小さくても移動して押し流されたら壊れたとみなす（折れなかった建物）
  if(tank&&!tank.exploded){tank.mesh.position.copy(tank.body.position);tank.mesh.quaternion.copy(tank.body.quaternion)}
  ballMesh.position.copy(ball.position);ballMesh.quaternion.copy(ball.quaternion);
- if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if((flightT>2.5&&(sp<1.8||flightT>9||ball.position.z<-118||Math.abs(ball.position.x)>75||ball.position.y<-5))||wall>11){
+ if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-112||Math.abs(ball.position.x)>70||ball.position.y<-5))||wall>8){
    const hit=buildings.some(b=>b.destroyed);finishThrowCheck()}}
  // エフェクト
  for(const f of fx){f.t+=dt;if(f.kind==='boom'){const k=f.t*18;f.m.scale.setScalar(1+k);f.m.material.opacity=Math.max(0,.9-f.t*1.1)}else if(f.kind==='light'){f.m.intensity=Math.max(0,8-f.t*14)}else if(f.kind==='puff'){f.m.scale.setScalar(f.s*(1+f.t*2));f.m.material.opacity=Math.max(0,.7-f.t*.6)}}
@@ -200,14 +203,24 @@ function cam(dt){
  if(!(state==='aim'&&topView))camera.up.set(0,1,0);
  if(state==='aim'&&topView){camera.position.lerp(new THREE.Vector3(0,95+55*PK,-10-18*PK),.1);camera.up.set(0,0,-1);camera.lookAt(0,0,-58)}
  else if(state==='aim'){camera.up.set(0,1,0);camera.position.lerp(new THREE.Vector3(0,12+9*PK,48+1*PK),.08);camera.lookAt(0,5-6*PK,-20-24*PK)}
- else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-95);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+7*PK,tz),.07);camera.lookAt(bp.x*.6,3-2*PK,Math.min(bp.z-14,-14))}
+ else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-95);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+7*PK,tz),.045);
+  lookT.lerp(new THREE.Vector3(bp.x,Math.max(bp.y,1)+1,bp.z-9),.06);camera.lookAt(lookT);
+  // 見切れ防止：球が画面の端に寄ったら、中央へ戻す力を強める
+  const q=new THREE.Vector3(bp.x,bp.y,bp.z).project(camera);if(Math.abs(q.x)>.5||q.y<-.55||q.y>.55||q.z>1){lookT.lerp(new THREE.Vector3(bp.x,bp.y+1,bp.z),.3);camera.position.x+=(bp.x*.6-camera.position.x)*.15;camera.lookAt(lookT)}}
  if(shake>0){shake=Math.max(0,shake-dt*1.5);camera.position.x+=(MU()-.5)*shake*1.5;camera.position.y+=(MU()-.5)*shake*1.5}
 }
-function finishThrowCheck(){if(state!=='fly')return;state='wait2';
+let waitAt=0;
+function finishThrowCheck(){if(state!=='fly')return;state='wait2';waitAt=performance.now();
  const hit=buildings.some(b=>b.destroyed);if(!hit&&money===0&&throwNo===1){{shake=.5}}
  setTimeout(()=>{if(throwNo>=2)endRound();else newBall()},900)}
 function strikeFx(){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;opacity:1;transition:opacity 1.2s';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1400);shake=1.5;for(let i=0;i<40;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(20+Math.random()*24)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.5+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*720)+'deg)',20+Math.random()*600);setTimeout(()=>c.remove(),3500)}}
 function flash(t){bigEl.textContent=t;bigEl.style.fontSize='44px';bigEl.style.opacity=1;setTimeout(()=>{bigEl.style.opacity=0;bigEl.style.fontSize='72px'},1400)}
+
+// 見張り：飛んだまま・待ったまま動かなくなったら、実時間で強制的に次へ進める
+setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500)finishThrowCheck();else if(state==='wait2'&&now-waitAt>2600){if(throwNo>=2)endRound();else newBall()}},600);
+// 想定外の JS エラーが出たら画面の隅に小さく出す（原因をつかむため）
+const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
+addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 renderer.setAnimationLoop(step);
-window.__bb={boom(){pendingBoom=true},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tank?tank.exploded:"gone",state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){pendingBoom=true},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tank?tank.exploded:"gone",state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
