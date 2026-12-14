@@ -84,7 +84,7 @@ const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
  const mass=w*h*d*.16*((lm&&lm.massK)||1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
  const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
- body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
+ body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||e.contact.getImpactVelocityAlongNormal()>3)){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
  buildings.push(b);return b}
 let lastCrash=0;
@@ -95,7 +95,7 @@ function addTank(x,z){const body=new CANNON.Body({mass:60,material:mBld});body.a
  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(3.02,3.02,1.6,20),new THREE.MeshStandardMaterial({color:0xe53935}));grp.add(stripe);
  const top=new THREE.Mesh(new THREE.SphereGeometry(3,20,10,0,7,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xf2f2f2}));top.position.y=3.5;grp.add(top);scene.add(grp);
  const tk={kind:'t',body,mesh:grp,exploded:false};tanks.push(tk);body.userData=tk;
- body.addEventListener('collide',e=>{if(tk.exploded||(state==='aim'&&settleT<3))return;const v=e.contact.getImpactVelocityAlongNormal();if(e.body!==gBody&&v>5&&!pendingBooms.includes(tk))pendingBooms.push(tk)})}
+ body.addEventListener('collide',e=>{if(tk.exploded||(state==='aim'&&settleT<3))return;const v=e.contact.getImpactVelocityAlongNormal();if(e.body!==gBody&&v>5&&!pendingBooms.includes(tk)){const ud=e.body.userData;if(ud&&ud.kind==='b')tk.chain=Math.max(tk.chain||0,(ud.chain||0)+1);pendingBooms.push(tk)}})}
 function layout(){
  settleT=0;
  for(const b of buildings){world.removeBody(b.body);for(const m of b.meshes)scene.remove(m);for(const p of b.parts){world.removeBody(p.body);scene.remove(p.mesh)}}buildings.length=0;
@@ -110,34 +110,39 @@ function layout(){
  for(let i=0;i<14;i++)mk({w:R(7,10),d:R(7,10),h:R(26,42),yaw:MU()<.4?(MU()-.5)*.6:0,tex:steelTex,color:0x5b6f84,massK:3,value:R(30,55)}); // 鉄筋の大型ビル：本命（頑丈で高額）
  for(let i=0;i<6;i++)mk({w:R(8,11),d:R(8,11),h:R(28,40),yaw:(MU()-.5)*.5,massK:2,value:R(16,26)}); // 大型の普通ビル
  for(let i=0;i<25;i++)mk({w:R(4,6.5),d:R(4,6.5),h:R(10,22),yaw:MU()<.4?(MU()-.5)*1.3:0,value:R(3,6)}); // 中くらいのビル
- while(specs.length<178)mk({w:R(3,4.6),d:R(3,4.6),h:R(5,11),yaw:MU()<.4?(MU()-.5)*1.3:0,massK:.6,value:R(.4,1.2),tiltTh:28}); // ザコ：小さくて弱い
+ while(specs.length<157)mk({w:R(3,4.6),d:R(3,4.6),h:R(5,11),yaw:MU()<.4?(MU()-.5)*1.3:0,massK:.6,value:R(.4,1.2),tiltTh:28}); // ザコ：小さくて弱い
  specs.sort((p,q)=>q.r-p.r);
  // 扇状：投げる位置から奥へ広がる。爆発するビル（24棟）とガスタンク（8基）を各帯にほぼ均等に散らし、誘爆で街を舐められるようにする
  const placed=[];const ZMAX=150,fanW=(z)=>44+.32*(Math.abs(z)-16);
  for(let band=0;band<5;band++){const k=[3,3,4,4,4][band];const z0=-16-band*26.8;for(let i=0;i<k;i++){if(MU()<.12)continue;const z=z0-MU()*24,W=fanW(z),x=-W+(i+.5)*(2*W/k)+(MU()-.5)*6;
    const w=R(5,7),d=R(5,7),h=R(8,14);placed.push({x,z,r:Math.max(w,d)/2*1.15});addBuilding(x,z,{w,d,h,yaw:(MU()-.5)*.5,tex:hazardTex,color:0xe8761c,massK:.8,value:5,volatile:true,tiltTh:30})}}
  let tn=0;for(let k=0;k<900&&tn<8;k++){const z=-24-MU()*118,W=fanW(z),x=(MU()-.5)*2*W;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+5.5)){addTank(x,z);placed.push({x,z,r:4.5});tn++}}
+ // ドミノ通り：背の高いビルが一列。赤い屋根（赤いビル）が起点。向きがばらばらなので、当てる角度を考える
+ for(let g=0;g<3;g++){for(let tries=0;tries<80;tries++){const z0=-30-MU()*80,x0=(MU()-.5)*2*fanW(z0)*.8,th=(MU()-.5)*1.9,step=9.5,dx=Math.sin(th)*step,dz=-Math.cos(th)*step,pts=[];let ok=true;
+   for(let i=0;i<7&&ok;i++){const x=x0+dx*i,z=z0+dz*i;if(z<-146||z>-18||Math.abs(x)>fanW(z)+6||!placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+3.2+1.2))ok=false;else pts.push([x,z])}
+   if(ok){pts.forEach((q,i)=>{placed.push({x:q[0],z:q[1],r:3.2});addBuilding(q[0],q[1],{w:4.2,d:4.2,h:R(24,34),yaw:th,color:i===0?0xd23030:0xdfe3e8,value:i===0?10:R(6,12),tiltTh:35})});break}}}
  const dens=(x,z)=>.45+.55*(.5+.5*Math.sin(x*.09+1.3)*Math.cos(z*.07+.7));
  for(const sp of specs){let ok=false;for(let pass=0;pass<2&&!ok;pass++){const gap=pass?.2:1.4;for(let k=0;k<600&&!ok;k++){const z=-16-MU()*(ZMAX-16),W=fanW(z),x=(MU()-.5)*2*W;if(pass===0&&MU()>dens(x,z))continue;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+sp.r+gap)){placed.push({x,z,r:sp.r});addBuilding(x,z,sp);ok=true}}}}
  const sumV=buildings.reduce((a,b)=>a+b.value,0),kV=BLD_SCALE*(THEORY_MAX-STRIKE_BONUS-tanks.length*TANK_AWARD)/(1+.25*CHAIN_MAX)/sumV;for(const b of buildings)b.value=Math.round(b.value*kV*100)/100;
 }
 
 // ---------- 爆発 ----------
-const fx=[];let shake=0;const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.2; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
+const fx=[];let shake=0;const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
 const BLD_SCALE=1.3; // 建物の点数の倍率（理論値は4500×この比率ぶん、建物の部分だけ増える）
 const THEORY_MAX=4500,STRIKE_BONUS=1000,SPARE_BONUS=300,TANK_AWARD=40;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
-function blast(px,py,pz){sndBoom();shake=Math.min(1.8,shake+.6);
+function blast(px,py,pz,src){src=src||0;sndBoom();shake=Math.min(1.8,shake+.6);
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
   if(dist<BLAST_R){const f=(1-dist/BLAST_R);b.body.wakeUp();b.body.applyImpulse(new CANNON.Vec3(dx/(dist||1)*f*b.body.mass*26,f*b.body.mass*18,dz/(dist||1)*f*b.body.mass*26),new CANNON.Vec3(0,b.h*.4,0));b.chain=Math.max(b.chain,1)}
+  if(dist<BLAST_IN||(b.volatile&&dist<BLAST_CH))b.chain=Math.max(b.chain,src+1);
   if(b.breakAt===undefined&&(dist<BLAST_IN||(b.volatile&&dist<BLAST_CH))){b.breakAt=settleT+.1+dist*.012+MU()*.12}}
- for(const o of tanks){if(!o.exploded&&Math.hypot(o.body.position.x-px,o.body.position.z-pz)<BLAST_CH&&!pendingBooms.includes(o)){setTimeout(()=>{if(!o.exploded&&!pendingBooms.includes(o))pendingBooms.push(o)},150+MU()*220)}}
+ for(const o of tanks){if(!o.exploded&&Math.hypot(o.body.position.x-px,o.body.position.z-pz)<BLAST_CH&&!pendingBooms.includes(o)){o.chain=Math.max(o.chain||0,src+1);setTimeout(()=>{if(!o.exploded&&!pendingBooms.includes(o))pendingBooms.push(o)},150+MU()*220)}}
  const s=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffa726,transparent:true,opacity:.9}));s.position.set(px,py+2,pz);scene.add(s);fx.push({m:s,t:0,kind:'boom'});
  boomLight.position.copy(s.position);boomLight.intensity=8;fx.push({m:boomLight,t:0,kind:'light',keep:true})}
-function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;const p=tk.body.position;blast(p.x,p.y,p.z);world.removeBody(tk.body);scene.remove(tk.mesh);award(TANK_AWARD,'',p.x,p.y+6,p.z,0)}
+function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;const p=tk.body.position;blast(p.x,p.y,p.z,tk.chain||0);world.removeBody(tk.body);scene.remove(tk.mesh);award(TANK_AWARD,'',p.x,p.y+6,p.z,0)}
 
 // ---------- 被害額 ----------
 let money=0,throwNo=0;const moneyEl=document.getElementById('money'),subEl=document.getElementById('sub'),bigEl=document.getElementById('big');
@@ -217,7 +222,7 @@ document.getElementById('again').onclick=()=>{deltaEl.style.opacity=0;deltaSum=0
 function breakBuilding(b){if(b.broken)return;b.broken=true;const body=b.body;const cut=b.h*(.35+MU()*.3);const lowH=cut,upH=b.h-cut;
  const defs=[{h:lowH,cy:-b.h/2+lowH/2,off:0,lo:true},{h:upH,cy:b.h/2-upH/2,off:1,lo:false}];
  world.removeBody(body);for(const m of b.meshes)scene.remove(m);b.meshes=[];
- for(const df of defs){const loc=new CANNON.Vec3(0,df.cy,0);const wp=body.pointToWorldFrame(loc);const pb=new CANNON.Body({mass:b.w*df.h*b.d*.16,material:mBld,allowSleep:true});pb.addShape(new CANNON.Box(new CANNON.Vec3(b.w/2,df.h/2,b.d/2)));pb.position.copy(wp);pb.quaternion.copy(body.quaternion);
+ for(const df of defs){const loc=new CANNON.Vec3(0,df.cy,0);const wp=body.pointToWorldFrame(loc);const pb=new CANNON.Body({mass:b.w*df.h*b.d*.16,material:mBld,allowSleep:true});pb.addShape(new CANNON.Box(new CANNON.Vec3(b.w/2,df.h/2,b.d/2)));pb.position.copy(wp);pb.quaternion.copy(body.quaternion);pb.userData={kind:'b',broken:true,isPart:true,from:b,get chain(){return b.chain}};
   const r=wp.vsub(body.position);const vel=body.velocity.vadd(body.angularVelocity.cross(r));const up=body.quaternion.vmult(new CANNON.Vec3(0,df.lo?-1:1,0));vel.vadd(up.scale(1.2),vel);pb.velocity.copy(vel);pb.angularVelocity.copy(body.angularVelocity);world.addBody(pb);
   const t2=b.tex.clone();t2.needsUpdate=true;t2.repeat.set(1,df.h/b.h);t2.offset.set(0,df.lo?0:lowH/b.h);const mesh=makeMesh(b.w,df.h,b.d,t2,b.color);const part={body:pb,mesh};b.parts.push(part)}
  puff(body.position,b.w)}
@@ -237,7 +242,7 @@ function tick(dt){
  if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const k=Math.min(sp,90)*.05*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
  // 同期
  for(const b of buildings){if(!b.broken){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion);
-   if(!b.destroyed&&(state!=='aim'||settleT>2)&&(tilt(b.body)>b.tiltTh*Math.PI/180||Math.hypot(b.body.position.x-b.x0,b.body.position.z-b.z0)>b.dispTh||(b.breakAt!==undefined&&settleT>=b.breakAt))){breakBuilding(b);b.destroyed=true;award(b.value,'',b.body.position.x,b.body.position.y+b.h/2,b.body.position.z,b.chain);if(b.volatile&&!b.blasted){b.blasted=true;blast(b.body.position.x,b.h*.3,b.body.position.z)}}}
+   if(!b.destroyed&&(state!=='aim'||settleT>2)&&(tilt(b.body)>b.tiltTh*Math.PI/180||Math.hypot(b.body.position.x-b.x0,b.body.position.z-b.z0)>b.dispTh||(b.breakAt!==undefined&&settleT>=b.breakAt))){breakBuilding(b);b.destroyed=true;award(b.value,'',b.body.position.x,b.body.position.y+b.h/2,b.body.position.z,b.chain);if(b.volatile&&!b.blasted){b.blasted=true;blast(b.body.position.x,b.h*.3,b.body.position.z,b.chain)}}}
   else{for(const p of b.parts){p.mesh.position.copy(p.body.position);p.mesh.quaternion.copy(p.body.quaternion)}}}
  // 傾きが小さくても移動して押し流されたら壊れたとみなす（折れなかった建物）
  for(const t of tanks){if(!t.exploded){t.mesh.position.copy(t.body.position);t.mesh.quaternion.copy(t.body.quaternion)}}
