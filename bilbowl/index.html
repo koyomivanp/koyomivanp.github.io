@@ -123,7 +123,7 @@ function layout(){
 }
 
 // ---------- 爆発 ----------
-const fx=[];let shake=0;const CHAIN_MAX=10,CHAIN_SOFT=80; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
+const fx=[];let shake=0;const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.2; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
@@ -146,8 +146,8 @@ const deltaEl=document.getElementById('delta');let shown=0,deltaSum=0,deltaT=nul
 // 合計は滑らかにカウントアップ。連鎖の間の加算は「+○○億」1行にまとめて増やし、止まって約1秒で消す
 function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);if(Math.abs(money-shown)<.05)shown=money;moneyEl.textContent=fmt(shown)}
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
-// 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+0.1（上限なし）
-function award(v,label,x,y,z,chain){const mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+.1*(chain-CHAIN_MAX);const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
+// 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+CHAIN_EXTRA（上限なし）
+function award(v,label,x,y,z,chain){const mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
  sndCoin(Math.min(8,chain));
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
