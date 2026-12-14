@@ -3,7 +3,7 @@
 <title>ビルボウル（仮）</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd4ff;font-family:sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{display:block}
+canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh}
 #hud{position:fixed;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 2px 0 #0006;font-weight:bold;pointer-events:none}
 #money{font-size:34px;transition:transform .08s}
 #money.pop{transform:scale(1.35)}
@@ -26,12 +26,13 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 
 // ---------- 基本 ----------
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,70,170);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.5,400);
 let PK=0; // 縦長の画面ほど1に近づく：視野を広げ、カメラを高く・後ろに引く
-function fit(){const a=innerWidth/innerHeight;PK=a<1?Math.min(1,(1-a)/.55):0;camera.aspect=a;camera.fov=a<1?Math.min(88,2*Math.atan(Math.tan(37.5*Math.PI/180)/a)*180/Math.PI):58;camera.updateProjectionMatrix()}
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);fit()});fit();
+function fit(){const w=Math.max(1,Math.round(visualViewport?visualViewport.width:innerWidth)),h=Math.max(1,Math.round(visualViewport?visualViewport.height:innerHeight));renderer.setSize(w,h,false);const a=w/h;PK=a<1?Math.min(1,(1-a)/.55):0;camera.aspect=a;camera.fov=a<1?Math.min(72,2*Math.atan(Math.tan(37.5*Math.PI/180)/a)*180/Math.PI):58;camera.updateProjectionMatrix()}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+fit();setTimeout(fit,300);setTimeout(fit,1200);
 scene.add(new THREE.HemisphereLight(0xffffff,0x88aa66,.9));
 const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.position.set(30,60,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.far=200;scene.add(sun);
 
@@ -156,7 +157,7 @@ function endRound(){state='result';const n=buildings.filter(b=>b.destroyed).leng
  document.getElementById('resSub').innerHTML='壊した建物 '+n+' / '+buildings.length+'<br>ベスト '+fmt(best);document.getElementById('res').style.display='flex';
  rkMine=null;rkSend.disabled=false;rkName.value=lsGet('bb_name','');rkForm.style.display=money>0?'flex':'none';rkShow();
  if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;if(ac){for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}}}
-document.getElementById('again').onclick=()=>{document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout();newBall();camera.position.set(0,12+4*PK,48+7*PK);camera.lookAt(0,5,-20)};
+document.getElementById('again').onclick=()=>{document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)};
 
 // ---------- 倒壊（途中で折れる） ----------
 function breakBuilding(b){if(b.broken)return;b.broken=true;const body=b.body;const cut=b.h*(.35+MU()*.3);const lowH=cut,upH=b.h-cut;
@@ -169,7 +170,7 @@ function breakBuilding(b){if(b.broken)return;b.broken=true;const body=b.body;con
 function puff(p,s){for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:0xf3efe6,transparent:true,opacity:.7}));m.position.set(p.x+(MU()-.5)*s,p.y+MU()*3,p.z+(MU()-.5)*s);scene.add(m);fx.push({m,t:0,kind:'puff',s:1+MU()*2})}}
 
 // ---------- ループ ----------
-layout();newBall();camera.position.set(0,12+4*PK,48+7*PK);camera.lookAt(0,5,-20);
+layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
 const clock=new THREE.Clock();let still=0;
 function step(){const dt=Math.min(.033,clock.getDelta());tick(dt);cam(dt);renderer.render(scene,camera)}
 function tick(dt){
@@ -190,8 +191,8 @@ function tick(dt){
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];if((f.kind==='boom'&&f.t>1)||(f.kind==='puff'&&f.t>1.2)){scene.remove(f.m);fx.splice(i,1)}else if(f.kind==='light'&&f.t>.6){f.m.intensity=0;fx.splice(i,1)}}
  }
 function cam(dt){
- if(state==='aim'){camera.position.lerp(new THREE.Vector3(0,12+4*PK,48+7*PK),.08);camera.lookAt(0,5,-20)}
- else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-95);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+3*PK,tz),.07);camera.lookAt(bp.x*.6,3,Math.min(bp.z-14,-14))}
+ if(state==='aim'){camera.position.lerp(new THREE.Vector3(0,12+9*PK,48+1*PK),.08);camera.lookAt(0,5-6*PK,-20-24*PK)}
+ else if(state==='fly'||state==='wait2'){const bp=ball.position;const tz=Math.max(bp.z+17+5*PK,-95);camera.position.lerp(new THREE.Vector3(bp.x*.6,9+7*PK,tz),.07);camera.lookAt(bp.x*.6,3-2*PK,Math.min(bp.z-14,-14))}
  if(shake>0){shake=Math.max(0,shake-dt*1.5);camera.position.x+=(MU()-.5)*shake*1.5;camera.position.y+=(MU()-.5)*shake*1.5}
 }
 function finishThrowCheck(){if(state!=='fly')return;state='wait2';
