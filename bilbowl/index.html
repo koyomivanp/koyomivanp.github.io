@@ -77,7 +77,7 @@ function shopTex(){const c=document.createElement('canvas');c.width=256;c.height
 function makeMesh(w,h,d,tex,color){const side=new THREE.MeshStandardMaterial({map:tex});const cap=new THREE.MeshStandardMaterial({color});const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,cap,cap,side,side]);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');for(let i=0;i<n;i++){g.fillStyle=i%2?c2:c1;g.fillRect(0,i*256/n,64,256/n)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function brickTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#b5493a';g.fillRect(0,0,256,128);g.fillStyle='#f2e6c8';for(let k=0;k<8;k++)g.fillRect(k*32+8,30,16,40);g.fillStyle='#6b2a22';g.fillRect(0,100,256,6);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:9},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:12},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:6}];
+const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:150},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:250},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:120}];
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
  const mass=w*h*d*.16*((lm&&lm.massK)||1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
  const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,parts:[]};body.userData=b;
@@ -100,10 +100,14 @@ function layout(){
  // 等間隔にならないよう、大きさも向きも位置もばらばらに置く（密な所と空き地ができる）
  const specs=LANDMARKS.map(l=>({...l,yaw:(MU()-.5)*.4,r:Math.max(l.w,l.d)/2*1.15}));
  const mk=(o)=>{o.r=Math.max(o.w,o.d)/2*1.15;specs.push(o)};
- for(let i=0;i<40;i++)mk({w:9+MU()*6,d:6+MU()*3.5,h:5+MU()*4,yaw:MU()<.3?(MU()-.5)*.6:0,tex:shopTex,color:0xf6d6a8,valK:2.2,tiltTh:25,dispTh:6.5}); // 商業ビル：低く横長
- for(let i=0;i<28;i++)mk({w:4+MU()*2.5,d:4+MU()*2.5,h:10+MU()*14,yaw:(MU()-.5)*.8,tex:agedTex,color:0x8c8678,massK:.55,valK:.6,tiltTh:22,dispTh:7}); // 老朽ビル：倒れやすい
- for(let i=0;i<26;i++)mk({w:5+MU()*3,d:5+MU()*3,h:14+MU()*16,yaw:MU()<.4?(MU()-.5)*.8:0,tex:steelTex,color:0x5b6f84,massK:3,valK:2.4}); // 鉄筋ビル：頑丈で高額
- while(specs.length<200){const big=MU()<.12,w=big?6.5+MU()*3:3.4+MU()*3.4,d=big?6+MU()*3:3.4+MU()*3.4,h=7+MU()*20+MU()*MU()*10;mk({w,d,h,yaw:MU()<.4?(MU()-.5)*1.3:0})}
+ const R=(a,b)=>Math.round((a+MU()*(b-a))*10)/10;
+ // 点数は大きい建物に集中させる：ザコ（小さくて弱い）は安く、大型ビルと名所が本命
+ for(let i=0;i<30;i++)mk({w:R(9,15),d:R(6,9.5),h:R(5,9),yaw:MU()<.3?(MU()-.5)*.6:0,tex:shopTex,color:0xf6d6a8,value:R(1.5,3),tiltTh:25,dispTh:6.5}); // 商業ビル：低く横長
+ for(let i=0;i<25;i++)mk({w:R(4,6.5),d:R(4,6.5),h:R(10,24),yaw:(MU()-.5)*.8,tex:agedTex,color:0x8c8678,massK:.55,value:R(.8,1.8),tiltTh:22,dispTh:7}); // 老朽ビル：倒れやすく安い
+ for(let i=0;i<14;i++)mk({w:R(7,10),d:R(7,10),h:R(26,42),yaw:MU()<.4?(MU()-.5)*.6:0,tex:steelTex,color:0x5b6f84,massK:3,value:R(30,55)}); // 鉄筋の大型ビル：本命（頑丈で高額）
+ for(let i=0;i<6;i++)mk({w:R(8,11),d:R(8,11),h:R(28,40),yaw:(MU()-.5)*.5,massK:2,value:R(16,26)}); // 大型の普通ビル
+ for(let i=0;i<25;i++)mk({w:R(4,6.5),d:R(4,6.5),h:R(10,22),yaw:MU()<.4?(MU()-.5)*1.3:0,value:R(3,6)}); // 中くらいのビル
+ while(specs.length<200)mk({w:R(3,4.6),d:R(3,4.6),h:R(5,11),yaw:MU()<.4?(MU()-.5)*1.3:0,massK:.6,value:R(.4,1.2),tiltTh:28}); // ザコ：小さくて弱い
  specs.sort((p,q)=>q.r-p.r);
  // 爆発物（ガスタンク）：1基は奥の端寄り、残りは街のあちこち
  const placed=[];
@@ -258,5 +262,5 @@ setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 renderer.setAnimationLoop(step);
-window.__bb={get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
