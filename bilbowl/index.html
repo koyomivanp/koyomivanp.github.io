@@ -100,30 +100,42 @@ function layout(){
  settleT=0;
  for(const b of buildings){world.removeBody(b.body);for(const m of b.meshes)scene.remove(m);for(const p of b.parts){world.removeBody(p.body);scene.remove(p.mesh)}}buildings.length=0;
  for(const t of tanks){if(!t.exploded){world.removeBody(t.body);scene.remove(t.mesh)}}tanks.length=0;pendingBooms.length=0;
- // 等間隔にならないよう、大きさも向きも位置もばらばらに置く（密な所と空き地ができる）
- const specs=LANDMARKS.map(l=>({...l,yaw:(MU()-.5)*.4,r:Math.max(l.w,l.d)/2*1.15}));
- const mk=(o)=>{o.r=Math.max(o.w,o.d)/2*1.15;specs.push(o)};
+ // 街ごとに、建物の種類を1棟ずつ確率で決める（点数の合計は揃えない：街によって天井が変わる）。最低保証つき
  const R=(a,b)=>Math.round((a+MU()*(b-a))*10)/10;
- // 点数は大きい建物に集中させる：ザコ（小さくて弱い）は安く、大型ビルと名所が本命
- for(let i=0;i<30;i++)mk({w:R(9,15),d:R(6,9.5),h:R(5,9),yaw:MU()<.3?(MU()-.5)*.6:0,tex:shopTex,color:0xf6d6a8,value:R(1.5,3),tiltTh:25,dispTh:6.5}); // 商業ビル：低く横長
- for(let i=0;i<25;i++)mk({w:R(4,6.5),d:R(4,6.5),h:R(10,24),yaw:(MU()-.5)*.8,tex:agedTex,color:0x8c8678,massK:.55,value:R(.8,1.8),tiltTh:22,dispTh:7}); // 老朽ビル：倒れやすく安い
- for(let i=0;i<14;i++)mk({w:R(7,10),d:R(7,10),h:R(26,42),yaw:MU()<.4?(MU()-.5)*.6:0,tex:steelTex,color:0x5b6f84,massK:3,value:R(30,55)}); // 鉄筋の大型ビル：本命（頑丈で高額）
- for(let i=0;i<6;i++)mk({w:R(8,11),d:R(8,11),h:R(28,40),yaw:(MU()-.5)*.5,massK:2,value:R(16,26)}); // 大型の普通ビル
- for(let i=0;i<25;i++)mk({w:R(4,6.5),d:R(4,6.5),h:R(10,22),yaw:MU()<.4?(MU()-.5)*1.3:0,value:R(3,6)}); // 中くらいのビル
- while(specs.length<157)mk({w:R(3,4.6),d:R(3,4.6),h:R(5,11),yaw:MU()<.4?(MU()-.5)*1.3:0,massK:.6,value:R(.4,1.2),tiltTh:28}); // ザコ：小さくて弱い
- specs.sort((p,q)=>q.r-p.r);
- // 扇状：投げる位置から奥へ広がる。爆発するビル（24棟）とガスタンク（8基）を各帯にほぼ均等に散らし、誘爆で街を舐められるようにする
  const placed=[];const ZMAX=150,fanW=(z)=>44+.32*(Math.abs(z)-16);
- for(let band=0;band<5;band++){const k=[3,3,4,4,4][band];const z0=-16-band*26.8;for(let i=0;i<k;i++){if(MU()<.12)continue;const z=z0-MU()*24,W=fanW(z),x=-W+(i+.5)*(2*W/k)+(MU()-.5)*6;
-   const w=R(5,7),d=R(5,7),h=R(8,14);placed.push({x,z,r:Math.max(w,d)/2*1.15});addBuilding(x,z,{w,d,h,yaw:(MU()-.5)*.5,tex:hazardTex,color:0xe8761c,massK:.8,value:5,volatile:true,tiltTh:30})}}
+ const sizeR=(o)=>{o.r=Math.max(o.w,o.d)/2*1.15;return o};
+ // 爆発するビル：各帯の枠で、65%ずつ。最低6棟（ガスタンク8基と合わせて爆発物14以上）
+ const vslots=[];for(let band=0;band<5;band++){const k=[3,3,4,4,4][band];for(let i=0;i<k;i++)vslots.push({band,i,k,on:MU()<.65})}
+ while(vslots.filter(q=>q.on).length<6){vslots[Math.floor(MU()*vslots.length)].on=true}
+ for(const q of vslots){if(!q.on)continue;const z=-16-q.band*26.8-MU()*24,W=fanW(z),x=-W+(q.i+.5)*(2*W/q.k)+(MU()-.5)*6;
+   const w=R(5,7),d=R(5,7),h=R(8,14);placed.push({x,z,r:Math.max(w,d)/2*1.15});addBuilding(x,z,{w,d,h,yaw:(MU()-.5)*.5,tex:hazardTex,color:0xe8761c,massK:.8,value:5,volatile:true,tiltTh:30})}
  let tn=0;for(let k=0;k<900&&tn<8;k++){const z=-24-MU()*118,W=fanW(z),x=(MU()-.5)*2*W;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+5.5)){addTank(x,z);placed.push({x,z,r:4.5});tn++}}
- // ドミノ通り：背の高いビルが一列。赤い屋根（赤いビル）が起点。向きがばらばらなので、当てる角度を考える
- for(let g=0;g<3;g++){for(let tries=0;tries<80;tries++){const z0=-30-MU()*80,x0=(MU()-.5)*2*fanW(z0)*.8,th=(MU()-.5)*1.9,step=9.5,dx=Math.sin(th)*step,dz=-Math.cos(th)*step,pts=[];let ok=true;
+ // ドミノ通り：各75%の確率で出る。背の高いビルが一列、赤いビルが起点
+ let domCount=0;for(let g=0;g<3;g++){if(MU()>.75)continue;for(let tries=0;tries<80;tries++){const z0=-30-MU()*80,x0=(MU()-.5)*2*fanW(z0)*.8,th=(MU()-.5)*1.9,step=9.5,dx=Math.sin(th)*step,dz=-Math.cos(th)*step,pts=[];let ok=true;
    for(let i=0;i<7&&ok;i++){const x=x0+dx*i,z=z0+dz*i;if(z<-146||z>-18||Math.abs(x)>fanW(z)+6||!placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+3.2+1.2))ok=false;else pts.push([x,z])}
-   if(ok){pts.forEach((q,i)=>{placed.push({x:q[0],z:q[1],r:3.2});addBuilding(q[0],q[1],{w:4.2,d:4.2,h:R(24,34),yaw:th,color:i===0?0xd23030:0xdfe3e8,value:i===0?10:R(6,12),tiltTh:35})});break}}}
+   if(ok){pts.forEach((q,i)=>{placed.push({x:q[0],z:q[1],r:3.2});addBuilding(q[0],q[1],{w:4.2,d:4.2,h:R(24,34),yaw:th,color:i===0?0xd23030:0xdfe3e8,value:i===0?10:R(6,12),tiltTh:35})});domCount+=7;break}}}
+ // 名所は、1つずつ70%の確率で出る。残りの枠を、種類の確率で決める（合計 180〜200棟）
+ const specs=LANDMARKS.filter(()=>MU()<.7).map(l=>sizeR({...l,yaw:(MU()-.5)*.4}));
+ const nTotal=180+Math.floor(MU()*21),volN=vslots.filter(q=>q.on).length;
+ const nOther=Math.max(100,nTotal-volN-domCount-specs.length);
+ const PW=[['zako',.46],['shop',.14],['old',.12],['mid',.12],['iron',.05],['big',.03]],PS=PW.reduce((a,q)=>a+q[1],0);
+ const roll=()=>{let x=MU()*PS;for(const q of PW){x-=q[1];if(x<0)return q[0]}return 'zako'};
+ const types=[];for(let i=0;i<nOther;i++)types.push(roll());
+ // 最低保証：大型ビル（鉄筋の大型＋大型の普通ビル）は5棟以上
+ const isBig=(t)=>t==='iron'||t==='big';while(types.filter(isBig).length<5){const j=Math.floor(MU()*types.length);if(!isBig(types[j]))types[j]=MU()<.7?'iron':'big'}
+ const MAKE={
+  shop:()=>({w:R(9,15),d:R(6,9.5),h:R(5,9),yaw:MU()<.3?(MU()-.5)*.6:0,tex:shopTex,color:0xf6d6a8,value:R(1.5,3),tiltTh:25,dispTh:6.5}), // 商業ビル：低く横長
+  old:()=>({w:R(4,6.5),d:R(4,6.5),h:R(10,24),yaw:(MU()-.5)*.8,tex:agedTex,color:0x8c8678,massK:.55,value:R(.8,1.8),tiltTh:22,dispTh:7}), // 老朽ビル：倒れやすく安い
+  iron:()=>({w:R(7,10),d:R(7,10),h:R(26,42),yaw:MU()<.4?(MU()-.5)*.6:0,tex:steelTex,color:0x5b6f84,massK:3,value:R(30,55)}), // 鉄筋の大型ビル：本命
+  big:()=>({w:R(8,11),d:R(8,11),h:R(28,40),yaw:(MU()-.5)*.5,massK:2,value:R(16,26)}), // 大型の普通ビル
+  mid:()=>({w:R(4,6.5),d:R(4,6.5),h:R(10,22),yaw:MU()<.4?(MU()-.5)*1.3:0,value:R(3,6)}), // 中くらいのビル
+  zako:()=>({w:R(3,4.6),d:R(3,4.6),h:R(5,11),yaw:MU()<.4?(MU()-.5)*1.3:0,massK:.6,value:R(.4,1.2),tiltTh:28}) // ザコ：小さくて弱い
+ };
+ for(const t of types)specs.push(sizeR(MAKE[t]()));
+ specs.sort((p,q)=>q.r-p.r);
  const dens=(x,z)=>.45+.55*(.5+.5*Math.sin(x*.09+1.3)*Math.cos(z*.07+.7));
  for(const sp of specs){let ok=false;for(let pass=0;pass<2&&!ok;pass++){const gap=pass?.2:1.4;for(let k=0;k<600&&!ok;k++){const z=-16-MU()*(ZMAX-16),W=fanW(z),x=(MU()-.5)*2*W;if(pass===0&&MU()>dens(x,z))continue;if(placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+sp.r+gap)){placed.push({x,z,r:sp.r});addBuilding(x,z,sp);ok=true}}}}
- const sumV=buildings.reduce((a,b)=>a+b.value,0),kV=BLD_SCALE*(THEORY_MAX-STRIKE_BONUS-tanks.length*TANK_AWARD)/(1+.25*CHAIN_MAX)/sumV;for(const b of buildings)b.value=Math.round(b.value*kV*100)/100;
+ for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
 }
 
 // ---------- 爆発 ----------
@@ -131,7 +143,7 @@ const fx=[];let shake=0;const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAI
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
-const BLD_SCALE=.7; // 建物の点数の倍率（理論値は4500×この比率ぶん、建物の部分だけ増える）
+const VAL_K=.56; // 建物の点数の倍率（街ごとの合計は揃えない。平均が前と同じになるよう、測って決めた値）
 const THEORY_MAX=4500,STRIKE_BONUS=1000,SPARE_BONUS=300,TANK_AWARD=40;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
 function blast(px,py,pz,src){src=src||0;sndBoom();shake=Math.min(1.8,shake+.6);
@@ -284,5 +296,5 @@ setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 renderer.setAnimationLoop(step);
-window.__bb={get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*(1+.25*CHAIN_MAX)+tanks.length*TANK_AWARD+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*(1+.25*CHAIN_MAX)+tanks.length*TANK_AWARD+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
