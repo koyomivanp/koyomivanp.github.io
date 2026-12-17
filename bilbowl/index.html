@@ -27,7 +27,7 @@ import * as CANNON from 'cannon-es';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- 基本 ----------
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,90,260);
 // ---------- ステージ（街のテーマ） ----------
 const THEMES=[
@@ -62,7 +62,7 @@ function fit(){const w=Math.max(1,Math.round(visualViewport?visualViewport.width
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 fit();setTimeout(fit,300);setTimeout(fit,1200);
 const hemi=new THREE.HemisphereLight(0xffffff,0x88aa66,.9);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.position.set(30,60,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.far=260;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.position.set(30,60,40);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.far=260;scene.add(sun);
 
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-30,0)});world.solver.iterations=14;world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;
 const mGround=new CANNON.Material('g'),mBld=new CANNON.Material('b'),mBall=new CANNON.Material('ball');
