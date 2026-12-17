@@ -167,6 +167,9 @@ function layout(forceTheme){
   addBuilding(58,-52,{w:9,d:9,h:5,y:26,color:0x85c1e9,value:100});
   // オアシス21（水の宇宙船風の楕円屋根）
   addBuilding(38,-38,{w:20,d:10,h:6,color:0xaed6f1,value:80});
+
+  const nagoyaItems=[['金のしゃちほこ','#f9e79f','#b7950b'],['モリゾー','#d5f5e3','#145a32'],['トヨタ','#fdedec','#922b21'],['手羽先','#fdebd0','#7b241c'],['ひつまぶし','#fef9e7','#7d6608'],['天むす','#fdf2e9','#935116'],['小倉トースト','#f9ebea','#78281f'],['台湾ラーメン','#fdedec','#c0392b'],['ナナちゃん','#f4ecf7','#6c3483'],['コアラ','#eaeded','#2e4053'],['はち丸','#fef9e7','#b7950b'],['ドアラ風','#d6eaf8','#1a5276'],['名古屋市','#f9e79f','#7d6608'],['八','#ffffff','#c0392b'],['味噌煮込み','#fdebd0','#7b241c']];
+  nagoyaItems.forEach((it,i)=>{const x=-66+(i%5)*30,z=-34-Math.floor(i/5)*28;addBuilding(x,z,{w:16,d:9,h:14+(i%3)*4,tex:sign(it[0],it[1],it[2]),value:60})});
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
   for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
   return;
