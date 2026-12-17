@@ -55,7 +55,7 @@ const THEMES=[
 ];
 let theme=THEMES[0];
 function pickTheme(forceId){const q=new URLSearchParams(location.search).get('theme');
- theme=THEMES.find(t=>t.id===(forceId||q))||THEMES[Math.floor(Math.random()*THEMES.length)];
+ theme=THEMES.find(t=>t.id==='nagoya');
  scene.background.set(theme.sky);scene.fog.color.set(theme.sky);groundMat.color.set(theme.ground);
  hemi.intensity=theme.hemi;sun.intensity=theme.sun;seedPal=theme.pal;
  }
