@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>倒壊ストライク 効果音チェック</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:24px;font-family:'M PLUS Rounded 1c',sans-serif;background:#141a33;color:#fff}
+h1{font-family:'Dela Gothic One',sans-serif;font-size:28px}
+button{display:block;width:100%;margin:12px 0;padding:18px;font-size:20px;font-weight:800;border:0;border-radius:16px;background:#ffd34e;color:#234}
+small{display:block;font-weight:700;color:#555;margin-top:4px;font-size:14px}
+</style></head><body>
+<h1>倒壊ストライク 効果音</h1>
+<button onclick="play('assets/se_collapse.mp3')">崩壊音<small>効果音ラボ「建物が大きく崩れる2」</small></button>
+<button onclick="play('assets/se_boom.mp3')">爆発音<small>効果音ラボ「爆発2」</small></button>
+<button onclick="synth('throw')">投げる音<small>合成音（風切り）</small></button>
+<button onclick="synth('crash')">衝突ノイズ<small>合成音（崩壊音に重ねる）</small></button>
+<button onclick="synth('strike')">STRIKE歓声<small>合成音（ノイズ連打）</small></button>
+<script>
+let ac=null;
+function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}
+function play(src){audio();new Audio(src).play()}
+function noise(dur,f,vol,type){audio();const n=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=ac.createBufferSource();s.buffer=n;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;const g=ac.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
+function synth(k){if(k==='throw')noise(.3,1200,.2,'bandpass');if(k==='crash')noise(.4,900,.4,'lowpass');if(k==='strike')for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}
+</script></body></html>
