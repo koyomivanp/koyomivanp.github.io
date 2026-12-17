@@ -11,6 +11,10 @@ small{display:block;font-weight:700;color:#555;margin-top:4px;font-size:14px}
 <h1>倒壊ストライク 効果音</h1>
 <button onclick="play('assets/se_collapse.mp3')">崩壊音<small>効果音ラボ「建物が大きく崩れる2」</small></button>
 <button onclick="play('assets/se_boom.mp3')">爆発音<small>効果音ラボ「爆発2」</small></button>
+<h1>候補（判断待ち）</h1>
+<button onclick="play('assets/cand_throw.wav')">候補1 投げる風切り音<small>ノイズのフィルター開閉で作った</small></button>
+<button onclick="play('assets/cand_reward.wav')">候補2 被害額アップのチャイム<small>2音の柔らかいサイン波</small></button>
+<button onclick="play('assets/cand_strike.wav')">候補3 STRIKE演出音<small>低音のドン＋上昇する4音</small></button>
 <script>
 let ac=null;
 function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}
