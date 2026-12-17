@@ -20,11 +20,10 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 <div id="hint">画面を上へスワイプして玉を投げる（払う速さと向き、最後に指を曲げるとカーブ）</div>
 <div id="delta"></div><div id="big"></div><button id="topBtn">俯瞰</button>
 <div id="res"><div id="resTitle" style="font-size:30px"></div><b id="resMoney"></b><div id="resSub"></div><div id="rkForm"><input id="rkName" maxlength="12" placeholder="名前" autocomplete="off"><button id="rkSend">登録</button></div><ol id="rkList"></ol><button id="rkRename" style="display:none">名前変更</button><button id="again">もう一回</button></div>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/","cannon-es":"https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","cannon-es":"https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- 基本 ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
@@ -86,19 +85,7 @@ const sndCoin=(k)=>tone(520+k*60,.12,.15,'square',900+k*60);
 // ---------- 街 ----------
 const MU=()=>Math.random();
 const buildings=[];const tanks=[];let seedPal=[0xff8fa3,0xffc46b,0x8fd3ff,0xb48cff,0x7be0a5,0xffe14a,0xff9f6b];
-// Meshy素材：外壁の画像（テーマ別）と名所の3Dモデル。見た目だけで、物理の箱は変えない
-const IMGS={machi:['town_a','town_b'],minato:['port_a','port_b'],yoru:['night_a','night_b']},imgCache={};
-function loadImgs(){return Promise.all(Object.values(IMGS).flat().map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;imgCache[k]=t;r()};im.onerror=r;im.src='assets/tex_'+k+'.jpg'})))}
-function imgFacade(w,h){const ks=IMGS[theme.id];if(!ks||MU()>.6)return null;const base=imgCache[ks[Math.floor(MU()*ks.length)]];if(!base)return null;
- const asp=base.image.height/base.image.width,ny=Math.max(1,Math.round(h/(w*asp))),th=h/ny,nx=Math.max(1,Math.round(w/(th/asp)));const t=base.clone();t.needsUpdate=true;t.repeat.set(nx,ny);t.userData.n=ny;return t}
-const gltfLoader=new GLTFLoader(),glbCache={};
-function loadGLB(n){return glbCache[n]||(glbCache[n]=new Promise(res=>gltfLoader.load('assets/lm_'+n+'.glb',g=>res(g.scene),undefined,()=>res(null))))}
-function dressLandmark(b,name){loadGLB(name).then(src=>{if(!src||b.broken||!buildings.includes(b))return;const m=src.clone(true),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
- let s=b.h/sz.y;const fp=Math.max(sz.x,sz.z)*s,lim=Math.max(b.w,b.d)*1.8;if(fp>lim)s*=lim/fp;m.scale.setScalar(s);m.position.set(-c.x*s,-b.h/2-bb.min.y*s,-c.z*s);
- m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=b.meshes[0];box.material.forEach(x=>x.visible=false);box.add(m)})}
-const GT={g:'tower',w:8,d:8,h:34,massK:.3},GL={g:'lighthouse',w:6,d:6,h:30,massK:.62}; // モデルの底が広いので箱を太く低くし、重さで体積を揃える
-const LMGLB={machi:{1:GT},minato:{0:GL,1:GT},yoru:{1:GT}};
-function facade(w,h,color){{const it=imgFacade(w,h);if(it)return it}const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);
+function facade(w,h,color){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);
  const cols=Math.max(2,Math.round(w/1.8)),rows=Math.max(3,Math.round(h/2.2));const cw=128/cols,rh=256/rows;
  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){g.fillStyle=Math.random()<theme.lit?'#fff3a0':'#3b4a66';g.fillRect(k*cw+cw*.2,r*rh+rh*.22,cw*.6,rh*.55)}
  if(Math.random()<.5){g.fillStyle='#fff';g.fillRect(8,6,112,22);g.fillStyle='#d33';g.font='bold 18px sans-serif';g.fillText(['BAR','HOTEL','CAFE','BANK','SHOP'][Math.floor(MU()*5)],14,24)}
@@ -126,7 +113,7 @@ function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color
  const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||e.contact.getImpactVelocityAlongNormal()>3)){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
- buildings.push(b);if(lm&&lm.glb)dressLandmark(b,lm.glb);return b}
+ buildings.push(b);return b}
 let lastCrash=0;
 function isDown(b){return b.broken||tilt(b.body)>25*Math.PI/180}
 function tilt(body){const up=body.quaternion.vmult(new CANNON.Vec3(0,1,0));return Math.acos(Math.max(-1,Math.min(1,up.y)))}
@@ -156,9 +143,9 @@ function layout(forceTheme){
    for(let i=0;i<7&&ok;i++){const x=x0+dx*i,z=z0+dz*i;if(z<-146||z>-18||Math.abs(x)>fanW(z)+6||!placed.every(q=>Math.hypot(q.x-x,q.z-z)>=q.r+3.2+1.2))ok=false;else pts.push([x,z])}
    if(ok){pts.forEach((q,i)=>{placed.push({x:q[0],z:q[1],r:3.2});addBuilding(q[0],q[1],{w:4.2,d:4.2,h:R(24,34),yaw:th,color:i===0?0xd23030:0xdfe3e8,value:i===0?10:R(6,12),tiltTh:35})});domCount+=7;break}}}
  // 名所は、1つずつ70%の確率で出る。残りの枠を、種類の確率で決める（合計 180〜200棟）
- const specs=LANDMARKS.map((l,i)=>{const o=(LMGLB[theme.id]||{})[i];return o?{...l,glb:o.g,w:o.w,d:o.d,h:o.h,massK:o.massK}:l}).filter(()=>MU()<.7).map(l=>sizeR({...l,yaw:(MU()-.5)*.4}));
+ const specs=LANDMARKS.filter(()=>MU()<.7).map(l=>sizeR({...l,yaw:(MU()-.5)*.4}));
  if(theme.id==='minato')for(let i=0;i<2;i++)specs.push(sizeR({w:2.4,d:2.4,h:34,color:0xe8761c,tex:steelTex,value:80,massK:1.2,yaw:(MU()-.5)*.4}));
- if(theme.id==='yoru')specs.push(sizeR({w:7,d:7,h:30,massK:.75,glb:'neon',color:0xff4fd8,tex:()=>stripeTex('#2a1040','#ff4fd8',10),value:180,yaw:(MU()-.5)*.4}));
+ if(theme.id==='yoru')specs.push(sizeR({w:5,d:5,h:44,color:0xff4fd8,tex:()=>stripeTex('#2a1040','#ff4fd8',10),value:180,yaw:(MU()-.5)*.4}));
  const nTotal=180+Math.floor(MU()*21),volN=vslots.filter(q=>q.on).length;
  const nOther=Math.max(100,nTotal-volN-domCount-specs.length);
  const PW=theme.pw,PS=PW.reduce((a,q)=>a+q[1],0);
@@ -286,12 +273,12 @@ function breakBuilding(b){if(b.broken)return;b.broken=true;const body=b.body;con
  world.removeBody(body);for(const m of b.meshes)scene.remove(m);b.meshes=[];
  for(const df of defs){const loc=new CANNON.Vec3(0,df.cy,0);const wp=body.pointToWorldFrame(loc);const pb=new CANNON.Body({mass:b.w*df.h*b.d*.16,material:mBld,allowSleep:true});pb.addShape(new CANNON.Box(new CANNON.Vec3(b.w/2,df.h/2,b.d/2)));pb.position.copy(wp);pb.quaternion.copy(body.quaternion);pb.userData={kind:'b',broken:true,isPart:true,from:b,get chain(){return b.chain}};
   const r=wp.vsub(body.position);const vel=body.velocity.vadd(body.angularVelocity.cross(r));const up=body.quaternion.vmult(new CANNON.Vec3(0,df.lo?-1:1,0));vel.vadd(up.scale(1.2),vel);pb.velocity.copy(vel);pb.angularVelocity.copy(body.angularVelocity);world.addBody(pb);
-  const t2=b.tex.clone();t2.needsUpdate=true;const ny=t2.userData.n||1;t2.repeat.set(t2.repeat.x,ny*df.h/b.h);t2.offset.set(0,ny*(df.lo?0:lowH/b.h));const mesh=makeMesh(b.w,df.h,b.d,t2,b.color);const part={body:pb,mesh};b.parts.push(part)}
+  const t2=b.tex.clone();t2.needsUpdate=true;t2.repeat.set(1,df.h/b.h);t2.offset.set(0,df.lo?0:lowH/b.h);const mesh=makeMesh(b.w,df.h,b.d,t2,b.color);const part={body:pb,mesh};b.parts.push(part)}
  puff(body.position,b.w)}
 function puff(p,s){for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:0xf3efe6,transparent:true,opacity:.7}));m.position.set(p.x+(MU()-.5)*s,p.y+MU()*3,p.z+(MU()-.5)*s);scene.add(m);fx.push({m,t:0,kind:'puff',s:1+MU()*2})}}
 
 // ---------- ループ ----------
-await loadImgs();layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
+layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
 const clock=new THREE.Clock();let still=0;
 function step(){const dt=Math.min(.033,clock.getDelta());tick(dt);cam(dt);renderer.render(scene,camera)}
 function tick(dt){
