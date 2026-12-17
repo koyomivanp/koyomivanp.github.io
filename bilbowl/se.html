@@ -21,4 +21,9 @@ function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)(
 function play(src){audio();new Audio(src).play()}
 function noise(dur,f,vol,type){audio();const n=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=ac.createBufferSource();s.buffer=n;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;const g=ac.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
 function synth(k){if(k==='throw')noise(.3,1200,.2,'bandpass');if(k==='crash')noise(.4,900,.4,'lowpass');if(k==='strike')for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}
-</script></body></html>
+</script><h2>Lumina SFX版（候補）</h2>
+<button onclick="p('assets/lumina_collapse.wav')">崩壊音 Lumina版</button>
+<button onclick="p('assets/lumina_boom.wav')">爆発音 Lumina版</button>
+<button onclick="p('assets/lumina_coin.wav')">コイン音 Lumina版</button>
+<button onclick="p('assets/lumina_quest.wav')">達成音 Lumina版</button>
+</body></html>
