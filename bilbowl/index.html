@@ -79,8 +79,8 @@ for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(270,3),new 
 let ac=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
 function noise(dur,f,vol,type){if(!ac)return;const n=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=ac.createBufferSource();s.buffer=n;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;const g=ac.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
 function tone(f,dur,vol,type,f2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;if(f2)o.frequency.linearRampToValueAtTime(f2,ac.currentTime+dur);g.gain.value=vol;g.gain.linearRampToValueAtTime(0,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}
-let lastCollapse=0;const sndCrash=(v)=>{const n=performance.now();if(n-lastCollapse>900){lastCollapse=n;se('collapse',Math.min(.8,.3+v*.03))}noise(.4,500+v*100,.2+Math.min(.4,v*.02),'lowpass')};
-let lastBoom=0;const sndBoom=()=>{const n=performance.now();if(n-lastBoom<250)return;lastBoom=n;se('boom',.9);noise(1,400,.5,'lowpass')};
+let lastCollapse=0;const sndCrash=(v)=>{const n=performance.now();if(n-lastCollapse>900){lastCollapse=n;se('collapse',Math.min(.8,.3+v*.03))}};
+let lastBoom=0;const sndBoom=()=>{const n=performance.now();if(n-lastBoom<250)return;lastBoom=n;se('boom',.9)};
 const seCache={};function se(name,vol){try{const a=seCache[name]||(seCache[name]=new Audio('assets/se_'+name+'.mp3'));const c=a.cloneNode();c.volume=vol;const p=c.play();if(p)p.catch(()=>{})}catch(e){}}
 const sndCoin=(k)=>{};
 
