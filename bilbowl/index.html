@@ -242,7 +242,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();noise(.3,1200,.2,'bandpass');updSub()}
+ for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;document.getElementById('hint').style.opacity=0;audio();updSub()}
 
 
 // ---------- ランキング ----------
