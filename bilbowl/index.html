@@ -278,7 +278,7 @@ function endRound(){state='result';const n=buildings.filter(b=>b.destroyed).leng
  rkMine=null;rkMode='first';rkSend.disabled=false;const savedName=lsGet('bb_name','');rkName.value=savedName;
  if(money>0&&savedName){rkForm.style.display='none';rkRename.style.display='inline-block';autoSubmit(savedName)}else{rkForm.style.display=money>0?'flex':'none';rkRename.style.display='none';rkShow()}
  if(spare){spareFx()}
- if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;if(ac){for(let i=0;i<6;i++)setTimeout(()=>noise(1.2,2500,.5,'bandpass'),i*180)}}}
+ if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;}}
 document.getElementById('again').onclick=()=>{deltaEl.style.opacity=0;deltaSum=0;shown=0;document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout();newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)};
 
 // ---------- 倒壊（途中で折れる） ----------
