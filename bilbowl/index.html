@@ -150,6 +150,23 @@ function layout(forceTheme){
   NAG.forEach((b,i)=>{const vol=i%31===0;addBuilding(b[0],b[1],{w:b[2],d:b[3],h:b[4],tex:vol?hazardTex:undefined,color:vol?0xe8761c:undefined,volatile:vol,value:Math.round(b[2]*b[3]*b[4]*.004*10)/10,massK:1.2})});
   // 名所：JRセントラルタワーズ風のツインタワー（Meshy生成。見た目だけGLB、物理は箱）
   addBuilding(-13,-48,{w:12,d:9,h:36,glb:'nagoya',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#b9c8d6',12),value:150,massK:.55});
+
+  // 名古屋の記号：テレビ塔・名古屋城・オアシス21・看板・100m道路
+  const sign=(t,bg,fg)=>()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,128);g.fillStyle=fg;g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,66);const tx=new THREE.CanvasTexture(c);return tx};
+  addBuilding(28,-52,{w:14,d:8,h:10,tex:sign('きしめん','#fff3d6','#c0392b'),value:30});
+  addBuilding(-34,-58,{w:14,d:8,h:10,tex:sign('味噌カツ','#fdebd0','#7b241c'),value:30});
+  addBuilding(44,-70,{w:12,d:8,h:12,tex:sign('栄','#d6eaf8','#1a5276'),value:30});
+  addBuilding(-48,-76,{w:12,d:8,h:12,tex:sign('大須','#f9e79f','#7d6608'),value:30});
+  addBuilding(8,-44,{w:16,d:8,h:9,tex:sign('名駅','#d5f5e3','#145a32'),value:30});
+  // 名古屋城（白壁・緑の屋根・金のしゃちほこ風）
+  addBuilding(-58,-118,{w:18,d:14,h:16,color:0xf5f0e1,value:200});
+  addBuilding(-58,-118,{w:14,d:10,h:8,y:16,color:0x2e7d6b,value:100});
+  addBuilding(-58,-118,{w:4,d:4,h:5,y:24,color:0xf1c40f,value:300});
+  // テレビ塔（細い塔＋展望台）
+  addBuilding(58,-52,{w:4,d:4,h:34,color:0xbdc3c7,value:200});
+  addBuilding(58,-52,{w:9,d:9,h:5,y:26,color:0x85c1e9,value:100});
+  // オアシス21（水の宇宙船風の楕円屋根）
+  addBuilding(38,-38,{w:20,d:10,h:6,color:0xaed6f1,value:80});
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
   for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
   return;
