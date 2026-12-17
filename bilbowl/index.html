@@ -82,10 +82,14 @@ for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(270,3),new 
 let ac=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
 function noise(dur,f,vol,type){if(!ac)return;const n=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=ac.createBufferSource();s.buffer=n;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;const g=ac.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
 function tone(f,dur,vol,type,f2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;if(f2)o.frequency.linearRampToValueAtTime(f2,ac.currentTime+dur);g.gain.value=vol;g.gain.linearRampToValueAtTime(0,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}
-let lastCollapse=0;const sndCrash=(v)=>{const n=performance.now();if(n-lastCollapse>900){lastCollapse=n;se('collapse',Math.min(.8,.3+v*.03))}};
-let lastBoom=0;const sndBoom=()=>{const n=performance.now();if(n-lastBoom<250)return;lastBoom=n;se('boom',.9)};
-const seCache={};function se(name,vol){try{const a=seCache[name]||(seCache[name]=new Audio('assets/se_'+name+'.mp3'));const c=a.cloneNode();c.volume=vol;const p=c.play();if(p)p.catch(()=>{})}catch(e){}}
-const sndCoin=(k)=>{};
+// 効果音の表：音名 → {file, gap(連続を抑えるms), vol(引数→音量)}。差し替えはここの file か vol を変える。file が null の音は鳴らさない
+const SFX={
+ collapse:{file:'se_collapse.mp3',gap:900,vol:v=>Math.min(.8,.3+v*.03)}, // 建物が壊れる・衝突（v=衝突の強さ）
+ boom:{file:'se_boom.mp3',gap:250,vol:()=>.9}, // ガスタンク等の大爆発
+ coin:{file:null,gap:0,vol:()=>.5} // 得点（今は無音。k=連鎖数で音程を変える想定）
+};
+const seCache={},seLast={};
+function sfx(name,p){const d=SFX[name];if(!d||!d.file)return;const n=performance.now();if(n-(seLast[name]||0)<d.gap)return;seLast[name]=n;try{const a=seCache[name]||(seCache[name]=new Audio('assets/'+d.file));const c=a.cloneNode();c.volume=d.vol(p);const q=c.play();if(q)q.catch(()=>{})}catch(e){}}
 
 // ---------- 街 ----------
 const MU=()=>Math.random();
@@ -129,7 +133,7 @@ function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color
  const mass=w*h*d*.16*((lm&&lm.massK)||1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:.3,sleepTimeLimit:1});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
  const b={kind:'b',x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,destroyed:false,chain:0,value:(lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10,tiltTh:(lm&&lm.tiltTh)||40,dispTh:(lm&&lm.dispTh)||9,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||e.contact.getImpactVelocityAlongNormal()>3)){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
-  const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sndCrash(v)}});
+  const v=e.contact.getImpactVelocityAlongNormal();if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sfx('collapse',v)}});
  buildings.push(b);if(lm&&lm.glb)dressLandmark(b,lm.glb);return b}
 let lastCrash=0;
 function isDown(b){return b.broken||tilt(b.body)>25*Math.PI/180}
@@ -150,6 +154,7 @@ function layout(forceTheme){
   NAG.forEach((b,i)=>{const vol=i%31===0;addBuilding(b[0],b[1],{w:b[2],d:b[3],h:b[4],tex:vol?hazardTex:undefined,color:vol?0xe8761c:undefined,volatile:vol,value:Math.round(b[2]*b[3]*b[4]*.004*10)/10,massK:1.2})});
   // 名所：JRセントラルタワーズ風のツインタワー（Meshy生成。見た目だけGLB、物理は箱）
   addBuilding(-13,-48,{w:12,d:9,h:36,glb:'nagoya',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#b9c8d6',12),value:150,massK:.55});
+<<<<<<< Updated upstream
 
   // 名古屋の記号：テレビ塔・名古屋城・オアシス21・看板・100m道路
   const sign=(t,bg,fg)=>()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,128);g.fillStyle=fg;g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,66);const tx=new THREE.CanvasTexture(c);return tx};
@@ -170,6 +175,14 @@ function layout(forceTheme){
 
   const nagoyaItems=[['金のしゃちほこ','#f9e79f','#b7950b'],['モリゾー','#d5f5e3','#145a32'],['トヨタ','#fdedec','#922b21'],['手羽先','#fdebd0','#7b241c'],['ひつまぶし','#fef9e7','#7d6608'],['天むす','#fdf2e9','#935116'],['小倉トースト','#f9ebea','#78281f'],['台湾ラーメン','#fdedec','#c0392b'],['ナナちゃん','#f4ecf7','#6c3483'],['コアラ','#eaeded','#2e4053'],['はち丸','#fef9e7','#b7950b'],['ドアラ風','#d6eaf8','#1a5276'],['名古屋市','#f9e79f','#7d6608'],['八','#ffffff','#c0392b'],['味噌煮込み','#fdebd0','#7b241c']];
   nagoyaItems.forEach((it,i)=>{const x=-66+(i%5)*30,z=-34-Math.floor(i/5)*28;addBuilding(x,z,{w:16,d:9,h:14+(i%3)*4,tex:sign(it[0],it[1],it[2]),value:60})});
+=======
+  // 名所（Meshy生成・軽量化済み。誇張した大きさ。見た目だけGLB、物理は箱）
+  addBuilding(25,-42,{w:15,d:15,h:30,glb:'tenshu',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#8a9a8c',10),value:180,massK:.5});
+  addBuilding(-2,-37,{w:8,d:8,h:48,glb:'tvtower',color:0xc9ccd2,tex:()=>stripeTex('#e0e2e6','#c2453a',12),value:160,massK:.3});
+  addBuilding(-14,-37,{w:9,d:7,h:20,glb:'kinshachi',color:0xe0b030,tex:()=>stripeTex('#f0cf55','#b8891a',8),value:220,massK:.6});
+  addBuilding(40,-46,{w:9,d:9,h:18,glb:'mascot',color:0x4caf50,tex:()=>stripeTex('#6cc070','#2f8a3a',8),value:120,massK:.6});
+  addBuilding(-47,-51,{w:16,d:8,h:8,glb:'car',color:0xb0b6c0,tex:()=>stripeTex('#c8ced8','#8a93a2',6),value:90,massK:.8});
+>>>>>>> Stashed changes
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
   for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
   return;
@@ -222,7 +235,7 @@ const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.Poi
 const VAL_K=.56; // 建物の点数の倍率（街ごとの合計は揃えない。平均が前と同じになるよう、測って決めた値）
 const THEORY_MAX=4500,STRIKE_BONUS=1000,SPARE_BONUS=300,TANK_AWARD=40;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
-function blast(px,py,pz,src){src=src||0;sndBoom();shake=Math.min(1.8,shake+.6);
+function blast(px,py,pz,src){src=src||0;sfx('boom');shake=Math.min(1.8,shake+.6);
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
   if(dist<BLAST_R){const f=(1-dist/BLAST_R);b.body.wakeUp();b.body.applyImpulse(new CANNON.Vec3(dx/(dist||1)*f*b.body.mass*26,f*b.body.mass*18,dz/(dist||1)*f*b.body.mass*26),new CANNON.Vec3(0,b.h*.4,0));b.chain=Math.max(b.chain,1)}
   if(dist<BLAST_IN||(b.volatile&&dist<BLAST_CH))b.chain=Math.max(b.chain,src+1);
@@ -241,7 +254,7 @@ function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);i
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
 // 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+CHAIN_EXTRA（上限なし）
 function award(v,label,x,y,z,chain){const mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
- sndCoin(Math.min(8,chain));
+ sfx('coin',Math.min(8,chain));
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const n=buildings.filter(b=>b.destroyed).length;subEl.innerHTML='投 '+Math.min(throwNo+(state==='aim'?1:0),2)+' / 2<br>壊した '+n+' / '+buildings.length}
