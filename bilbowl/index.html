@@ -81,7 +81,7 @@ function noise(dur,f,vol,type){if(!ac)return;const n=ac.createBuffer(1,ac.sample
 function tone(f,dur,vol,type,f2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;if(f2)o.frequency.linearRampToValueAtTime(f2,ac.currentTime+dur);g.gain.value=vol;g.gain.linearRampToValueAtTime(0,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}
 const sndCrash=(v)=>{noise(.5,500+v*100,.3+Math.min(.5,v*.03),'lowpass');tone(90,.3,.25,'sine',50)};
 let lastBoom=0;const sndBoom=()=>{const n=performance.now();if(n-lastBoom<90)return;lastBoom=n;noise(1.4,400,1,'lowpass');tone(60,1,.7,'sine',25)};
-const sndCoin=(k)=>tone(520+k*60,.12,.15,'square',900+k*60);
+let lastCoin=0;const sndCoin=(k)=>{const n=performance.now();if(n-lastCoin<140)return;lastCoin=n;tone(660+k*40,.18,.05,'triangle',990+k*40)};
 
 // ---------- 街 ----------
 const MU=()=>Math.random();
@@ -225,12 +225,12 @@ function newBall(){if(ball){world.removeBody(ball);scene.remove(ballMesh)}
 
 // ---------- 俯瞰（投げる前に街の配置を確かめる） ----------
 let topView=false;const topBtn=document.getElementById('topBtn');
-function setTop(v){topView=v&&state==='aim';topBtn.classList.toggle('on',topView);document.getElementById('hint').style.opacity=topView?0:(state==='aim'?1:0);scene.fog.far=topView?2000:170;scene.fog.near=topView?1500:70}
+function setTop(v){topView=v&&state==='aim';topBtn.classList.toggle('on',topView);document.getElementById('hint').style.opacity=state==='aim'?1:0;scene.fog.far=topView?2000:170;scene.fog.near=topView?1500:70}
 topBtn.onclick=()=>{audio();setTop(!topView)};
 
 // ---------- スワイプ ----------
 const pts=[];let down=false;
-addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;audio();if(state!=='aim'||topView)return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
+addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
 addEventListener('pointermove',e=>{if(down)pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
 addEventListener('pointerup',()=>{if(!down)return;down=false;if(state!=='aim'||pts.length<3)return;launch()});
 function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts[pts.length-1].t;const rec=pts.filter(p=>now-p.t<140);if(rec.length<2)return;const a=rec[0],b=rec[rec.length-1];const dt=Math.max(16,b.t-a.t);const vx=(b.x-a.x)/dt*1000,vy=(b.y-a.y)/dt*1000;
