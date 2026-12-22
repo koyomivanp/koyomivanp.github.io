@@ -36,7 +36,19 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ…</div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
-<div id="prog" style="position:fixed;left:0;top:0;height:6px;width:0%;background:linear-gradient(90deg,#ffe14a,#ff3b30);z-index:7;transition:width .3s"></div><div id="delta"></div><div id="power"><div id="powerFill"></div></div><div id="ballDesc">通常球：バランス型</div><div id="big"></div><div id="combo"></div><div id="tut"></div><div id="ballSel"><button data-ball="normal" class="on">通常球</button><button data-ball="iron">鉄球</button><button data-ball="bomb">爆弾</button></div><button id="topBtn" aria-label="俯瞰表示の切り替え">俯瞰</button><button id="muteBtn" style="position:fixed;right:14px;top:152px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;font-size:20px;box-shadow:0 2px 0 #0004">🔊</button><button id="themeBtn" style="position:fixed;left:14px;top:92px;z-index:6;border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:bold;background:#ffffffd9;color:#234;box-shadow:0 2px 0 #0004">街を変える</button>
+<div id="prog" style="position:fixed;left:0;top:0;height:6px;width:0%;background:linear-gradient(90deg,#ffe14a,#ff3b30);z-index:7;transition:width .3s"></div><div id="delta"></div><div id="power"><div id="powerFill"></div></div><div id="ballDesc">通常球：バランス型</div><div id="big"></div><div id="combo"></div><div id="tut"></div><div id="ballSel"><button data-ball="normal" class="on">通常球</button><button data-ball="iron">鉄球</button><button data-ball="bomb">爆弾</button></div><button id="topBtn" aria-label="俯瞰表示の切り替え">俯瞰</button><button id="muteBtn" style="position:fixed;right:14px;top:152px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;font-size:20px;box-shadow:0 2px 0 #0004">🔊</button><button id="helpBtn" aria-label="遊び方" style="position:fixed;right:14px;top:212px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:22px;font-weight:bold;box-shadow:0 2px 0 #0004">?</button>
+<div id="help" style="display:none;position:fixed;inset:0;z-index:10;background:#000b;color:#fff;align-items:center;justify-content:center">
+<div style="background:#1e2a3a;border-radius:18px;padding:22px 26px;max-width:min(88vw,420px);line-height:1.75;font-size:16px">
+<b style="font-size:22px">🎳 遊び方</b><br>
+・下から上へスワイプして投げよう（速く払うほど強く、曲げるとスピン）<br>
+・2投で被害額を競う。9割倒すと3投目「スペアチャンス」！<br>
+・✨金色の金ピンビルは高額。光の柱が目印<br>
+・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.5倍）<br>
+・球は通常／鉄球（貫通）／爆弾（爆発）の3種類<br>
+・ガスタンクとオレンジのビルは爆発して誘爆するよ<br>
+<button id="helpClose" style="margin-top:12px;font-size:18px;padding:10px 28px;border:0;border-radius:24px;background:#ffd34e;font-weight:bold">わかった！</button>
+</div></div>
+<button id="themeBtn" style="position:fixed;left:14px;top:92px;z-index:6;border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:bold;background:#ffffffd9;color:#234;box-shadow:0 2px 0 #0004">街を変える</button>
 <div id="res"><div id="grade"></div><div id="resTitle" style="font-size:30px"></div><b id="resMoney"></b><div id="resSub"></div><div id="breakdown"></div><div id="rkForm"><input id="rkName" maxlength="12" placeholder="名前" autocomplete="off"><button id="rkSend">登録</button></div><ol id="rkList"></ol><button id="rkRename" style="display:none">名前変更</button><button id="again">もう一回</button><button id="nextStage" style="background:#8fd3ff">次の街へ</button><button id="shareBtn">結果をコピー</button></div>
 <script>setTimeout(function(){if(!window.__bb){var l=document.getElementById('loading');if(l){l.innerHTML='読み込みに失敗したかも…<br>通信を確認して再読み込みしてね';l.style.pointerEvents='auto';l.onclick=function(){location.reload()}}}},9000)</script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/","cannon-es":"https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
@@ -326,11 +338,14 @@ function setTop(v){topView=v&&state==='aim';topBtn.classList.toggle('on',topView
 topBtn.onclick=()=>{audio();setTop(!topView)};
 const muteBtn=document.getElementById('muteBtn');muteBtn.textContent=muted?'🔇':'🔊';
 muteBtn.onclick=()=>{muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';try{localStorage.setItem('bb_mute',muted?'1':'0')}catch(e){}};
+document.getElementById('helpBtn').onclick=()=>{document.getElementById('help').style.display='flex'};
+document.getElementById('helpClose').onclick=()=>{document.getElementById('help').style.display='none'};
+document.getElementById('help').addEventListener('pointerdown',e=>{if(e.target.id==='help')e.target.style.display='none'});
 document.getElementById('themeBtn').onclick=()=>{if(state!=='aim'||throwNo>0)return;const i=THEMES.findIndex(t=>t.id===theme.id);resetRound(THEMES[(i+1)%THEMES.length].id);flash(theme.name)};
 
 // ---------- スワイプ ----------
 const pts=[];let down=false;
-addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
+addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||document.getElementById('help').style.display==='flex')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
 addEventListener('pointermove',e=>{if(!down)return;pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
  if(state==='aim'&&pts.length>1){const p0=pts[0];if(guide)guide.position.x=Math.max(-16,Math.min(16,(e.clientX-p0.x)/9));
   const rec=pts.filter(p=>performance.now()-p.t<140);if(rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=Math.max(16,b.t-a.t);const sp=Math.hypot((b.x-a.x)/dt*1000,(b.y-a.y)/dt*1000);
