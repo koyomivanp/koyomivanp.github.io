@@ -133,10 +133,11 @@ function imgFacade(w,h){const ks=IMGS[theme.id];if(!ks||MU()>.92)return null;con
  const asp=base.image.height/base.image.width,ny=Math.max(1,Math.round(h/(w*asp))),th=h/ny,nx=Math.max(1,Math.round(w/(th/asp)));const t=base.clone();t.needsUpdate=true;t.repeat.set(nx,ny);t.userData.n=ny;return t}
 const gltfLoader=new GLTFLoader(),glbCache={};
 const glbQueue=[];let glbActive=0;
-function pumpGLB(){while(glbActive<2&&glbQueue.length){const job=glbQueue.shift();glbActive++;gltfLoader.load('assets/lm_'+job.n+'.glb',g=>{glbActive--;job.res(g.scene);pumpGLB()},undefined,()=>{glbActive--;job.res(null);pumpGLB()})}}
+const GLB_ORDER=['tvtower','nanachan','car','spiral','oasis','dome','planetarium','kinshachi','nagoya','neon','lighthouse','tenshu','tower','mascot'];
+function pumpGLB(){glbQueue.sort((a,b)=>GLB_ORDER.indexOf(a.n)-GLB_ORDER.indexOf(b.n));while(glbActive<2&&glbQueue.length){const job=glbQueue.shift();glbActive++;gltfLoader.load('assets/lm_'+job.n+'.glb',g=>{glbActive--;job.res(g.scene);pumpGLB()},undefined,()=>{glbActive--;job.res(null);pumpGLB()})}}
 function loadGLB(n){return glbCache[n]||(glbCache[n]=new Promise(res=>{glbQueue.push({n,res});pumpGLB()}))}
 // noSplitは壊れた後も一体なので、GLBの読み込みが遅れても後から着せられる。読み込み失敗時は素の箱が残る
-function dressLandmark(b,name){loadGLB(name).then(src=>{if(!src||(b.broken&&!b.noSplit)||!buildings.includes(b))return;const m=src.clone(true),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
+function dressLandmark(b,name){if(navigator.connection&&navigator.connection.saveData)return;loadGLB(name).then(src=>{if(!src||(b.broken&&!b.noSplit)||!buildings.includes(b))return;const m=src.clone(true),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
  let s=b.h/sz.y;const fp=Math.max(sz.x,sz.z)*s,lim=Math.max(b.w,b.d)*1.8;if(fp>lim)s*=lim/fp;m.scale.setScalar(s);m.position.set(-c.x*s,-b.h/2-bb.min.y*s,-c.z*s);
  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=b.meshes[0];box.material.forEach(x=>x.visible=false);box.add(m)})}
 const GT={g:'tower',w:8,d:8,h:34,massK:.3},GL={g:'lighthouse',w:6,d:6,h:30,massK:.62}; // モデルの底が広いので箱を太く低くし、重さで体積を揃える
