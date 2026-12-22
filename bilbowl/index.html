@@ -138,7 +138,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 ・下から上へスワイプして投げよう（速く払うほど強く、曲げるとスピン）<br>
 ・2投で被害額を競う。9割倒すと3投目「スペアチャンス」！<br>
 ・✨金色の金ピンビルは高額。光の柱が目印<br>
-・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.5倍）<br>
+・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.5倍、倍率上限×3）<br>
 ・球は通常／鉄球（貫通）／爆弾（爆発）の3種類<br>
 ・ガスタンクとオレンジのビルは爆発して誘爆するよ<br>
 <button id="helpClose" style="margin-top:12px;font-size:18px;padding:10px 28px;border:0;border-radius:24px;background:#ffd34e;font-weight:bold">わかった！</button>
@@ -282,38 +282,38 @@ function layout(forceTheme){
  for(const t of tanks){if(!t.exploded){world.removeBody(t.body);scene.remove(t.mesh)}}tanks.length=0;pendingBooms.length=0;
 
  if(theme.id==='nagoya'){const NAG=[[2, -82, 13, 9, 13], [0, -98, 9, 4, 13], [12, -87, 18, 14, 13], [-14, -86, 5, 5, 13], [12, -80, 7, 7, 13], [-13, -80, 5, 6, 13], [-15, -90, 7, 4, 13], [1, -106, 8, 4, 13], [-19, -80, 7, 8, 13], [18, -78, 7, 8, 13], [-14, -99, 6, 4, 13], [-25, -89, 4, 8, 13], [1, -115, 7, 11, 13], [23, -76, 7, 8, 13], [10, -62, 18, 18, 13], [-29, -81, 11, 7, 13], [-19, -71, 11, 5, 13], [-30, -89, 5, 8, 25], [-14, -108, 6, 4, 9], [-17, -64, 10, 11, 13], [-21, -102, 7, 7, 9], [29, -75, 7, 9, 13], [37, -80, 9, 12, 13], [-16, -113, 11, 11, 13], [2, -127, 9, 7, 6], [0, -132, 4, 5, 6], [-33, -70, 6, 4, 13], [22, -58, 7, 11, 13], [-32, -102, 5, 7, 16], [49, -86, 4, 5, 13], [-29, -63, 11, 11, 13], [5, -133, 6, 7, 13], [0, -139, 5, 7, 6], [56, -86, 4, 5, 13], [6, -138, 6, 5, 13], [35, -60, 17, 15, 32], [49, -96, 4, 6, 13], [53, -77, 12, 8, 13], [29, -120, 11, 6, 13], [49, -102, 4, 5, 13], [-29, -47, 16, 17, 13], [64, -82, 10, 6, 13], [66, -87, 11, 4, 13], [21, -133, 8, 11, 13], [27, -127, 7, 5, 13], [54, -100, 5, 11, 13], [-52, -104, 7, 10, 13], [2, -154, 6, 8, 16], [54, -67, 13, 17, 13], [63, -76, 6, 4, 13], [-59, -100, 8, 12, 13], [65, -95, 11, 5, 13], [59, -101, 4, 7, 13], [28, -133, 7, 7, 13], [32, -130, 5, 10, 13], [-17, -146, 12, 8, 13], [12, -18, 9, 16, 13], [69, -74, 4, 4, 13], [61, -66, 7, 11, 13], [57, -62, 4, 4, 13], [37, -128, 10, 9, 22], [49, -116, 4, 4, 13], [17, -21, 8, 17, 13], [65, -101, 10, 7, 13], [-76, -90, 6, 6, 13], [-70, -97, 16, 15, 13], [61, -107, 6, 4, 13], [52, -117, 4, 5, 13], [67, -64, 8, 11, 13], [56, -117, 4, 6, 13], [63, -110, 8, 4, 13], [-78, -95, 5, 6, 13], [58, -117, 4, 4, 13], [55, -122, 5, 9, 13], [68, -113, 5, 4, 13], [66, -117, 4, 4, 13], [62, -121, 6, 11, 13], [-60, -124, 4, 4, 13], [59, -125, 6, 7, 13], [65, -123, 4, 7, 13], [-56, -133, 7, 9, 13], [49, -140, 4, 5, 13], [69, -122, 6, 6, 13], [-63, -129, 11, 11, 13], [-72, -122, 7, 9, 13], [49, -146, 4, 6, 13], [54, -142, 4, 8, 13], [-55, -145, 9, 14, 13], [59, -141, 7, 18, 13], [65, -34, 10, 11, 13], [57, -24, 18, 18, 13], [-71, -135, 17, 17, 50], [-78, -129, 13, 12, 25], [68, -141, 7, 17, 13], [-64, -146, 10, 11, 41], [67, -152, 7, 4, 13], [77, -148, 5, 6, 13], [70, -158, 6, 8, 13]];
-  NAG.forEach((b,i)=>{const vol=i%31===0;addBuilding(b[0],b[1],{w:b[2],d:b[3],h:b[4],tex:vol?hazardTex:undefined,color:vol?0xe8761c:undefined,volatile:vol,value:Math.round(b[2]*b[3]*b[4]*.004*10)/10,massK:1.2})});
+  NAG.forEach((b,i)=>{const vol=i%31===0;addBuilding(b[0],b[1],{w:b[2],d:b[3],h:b[4],tex:vol?hazardTex:undefined,color:vol?0xe8761c:undefined,volatile:vol,value:Math.round(b[2]*b[3]*b[4]*.012*10)/10,massK:1.2})});
   // 名所：JRセントラルタワーズ風のツインタワー（Meshy生成。見た目だけGLB、物理は箱。約1.3倍に拡大し、隣と重ならないよう少しずらした）
-  addBuilding(-12,-48,{w:16,d:12,h:47,glb:'nagoya',name:'JRセントラルタワーズ風ツインタワー',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#b9c8d6',12),value:150,massK:.55});
+  addBuilding(-12,-48,{w:16,d:12,h:47,glb:'nagoya',name:'JRセントラルタワーズ風ツインタワー',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#b9c8d6',12),value:100,massK:.55});
 
   // 名古屋の記号：テレビ塔・名古屋城・オアシス21・看板・100m道路
   const sign=(t,bg,fg)=>()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,128);g.fillStyle=fg;g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,66);const tx=new THREE.CanvasTexture(c);return tx};
-  addBuilding(28,-46,{w:14,d:8,h:10,tex:sign('きしめん','#fff3d6','#c0392b'),value:30});
-  addBuilding(-45,-63,{w:14,d:8,h:10,tex:sign('味噌カツ','#fdebd0','#7b241c'),value:30});
-  addBuilding(39,-92,{w:12,d:8,h:12,tex:sign('栄','#d6eaf8','#1a5276'),value:30});
-  addBuilding(-48,-76,{w:12,d:8,h:12,tex:sign('大須','#f9e79f','#7d6608'),value:30});
-  addBuilding(-5,-37,{w:16,d:8,h:9,tex:sign('名駅','#d5f5e3','#145a32'),value:30});
+  addBuilding(28,-46,{w:14,d:8,h:10,tex:sign('きしめん','#fff3d6','#c0392b'),value:45});
+  addBuilding(-45,-63,{w:14,d:8,h:10,tex:sign('味噌カツ','#fdebd0','#7b241c'),value:45});
+  addBuilding(39,-92,{w:12,d:8,h:12,tex:sign('栄','#d6eaf8','#1a5276'),value:45});
+  addBuilding(-48,-76,{w:12,d:8,h:12,tex:sign('大須','#f9e79f','#7d6608'),value:45});
+  addBuilding(-5,-37,{w:16,d:8,h:9,tex:sign('名駅','#d5f5e3','#145a32'),value:45});
   // オアシス21（水の宇宙船。実写真→Meshyで3D化）
-  addBuilding(36,-35,{w:26,d:14,h:12,glb:'oasis',name:'オアシス21',color:0xaed6f1,tex:()=>stripeTex('#cfe8f7','#7fb3d5',6),value:140,massK:.5});
+  addBuilding(36,-35,{w:26,d:14,h:12,glb:'oasis',name:'オアシス21',color:0xaed6f1,tex:()=>stripeTex('#cfe8f7','#7fb3d5',6),value:90,massK:.5});
 
   const NAGPOS=[[-66, -34], [-35, -32], [-6, -26], [31, -23], [76, -22], [-66, -62], [-45, -87], [-24, -21], [34, -103], [81, -62], [-66, -80], [-36, -112], [-13, -125], [35, -143], [81, -96]]; // 重ならない空きに置いた位置
   const nagoyaItems=[['金のしゃちほこ','#f9e79f','#b7950b'],['モリゾー','#d5f5e3','#145a32'],['トヨタ','#fdedec','#922b21'],['手羽先','#fdebd0','#7b241c'],['ひつまぶし','#fef9e7','#7d6608'],['天むす','#fdf2e9','#935116'],['小倉トースト','#f9ebea','#78281f'],['台湾ラーメン','#fdedec','#c0392b'],['ナナちゃん','#f4ecf7','#6c3483'],['コアラ','#eaeded','#2e4053'],['はち丸','#fef9e7','#b7950b'],['ドアラ風','#d6eaf8','#1a5276'],['名古屋市','#f9e79f','#7d6608'],['八','#ffffff','#c0392b'],['味噌煮込み','#fdebd0','#7b241c']];
-  nagoyaItems.forEach((it,i)=>{if([8,9,11,14].includes(i))return;const x=NAGPOS[i][0],z=NAGPOS[i][1];addBuilding(x,z,{w:16,d:9,h:14+(i%3)*4,tex:sign(it[0],it[1],it[2]),value:60})}); // 8,9,11,14は下の実写ランドマークと入れ替え
+  nagoyaItems.forEach((it,i)=>{if([8,9,11,14].includes(i))return;const x=NAGPOS[i][0],z=NAGPOS[i][1];addBuilding(x,z,{w:16,d:9,h:14+(i%3)*4,tex:sign(it[0],it[1],it[2]),value:75})}); // 8,9,11,14は下の実写ランドマークと入れ替え
   // 名所（Meshy生成・軽量化済み。誇張した大きさ。見た目だけGLB、物理は箱。約1.3倍に拡大し、重なる分だけ位置を少しずらした）
-  addBuilding(15.5,-105,{w:20,d:20,h:39,glb:'tenshu',name:'名古屋城天守',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#8a9a8c',10),value:180,massK:.5});
-  addBuilding(51,-50,{w:10,d:10,h:62,glb:'tvtower',name:'名古屋テレビ塔',color:0xc9ccd2,tex:()=>stripeTex('#e0e2e6','#c2453a',12),value:160,massK:.3});
-  addBuilding(-65,-50,{w:12,d:9,h:26,glb:'kinshachi',name:'金のしゃちほこ',color:0xe0b030,tex:()=>stripeTex('#f0cf55','#b8891a',8),value:220,massK:.6});
-  addBuilding(-51,-52,{w:12,d:12,h:23,glb:'mascot',name:'緑の森のマスコット',color:0x4caf50,tex:()=>stripeTex('#6cc070','#2f8a3a',8),value:120,massK:.6});
-  addBuilding(68,-50,{w:21,d:10,h:10,glb:'car',name:'乗用車',color:0xb0b6c0,tex:()=>stripeTex('#c8ced8','#8a93a2',6),value:90,massK:.8});
+  addBuilding(15.5,-105,{w:20,d:20,h:39,glb:'tenshu',name:'名古屋城天守',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#8a9a8c',10),value:100,massK:.5});
+  addBuilding(51,-50,{w:10,d:10,h:62,glb:'tvtower',name:'名古屋テレビ塔',color:0xc9ccd2,tex:()=>stripeTex('#e0e2e6','#c2453a',12),value:90,massK:.3});
+  addBuilding(-65,-50,{w:12,d:9,h:26,glb:'kinshachi',name:'金のしゃちほこ',color:0xe0b030,tex:()=>stripeTex('#f0cf55','#b8891a',8),value:120,massK:.6});
+  addBuilding(-51,-52,{w:12,d:12,h:23,glb:'mascot',name:'緑の森のマスコット',color:0x4caf50,tex:()=>stripeTex('#6cc070','#2f8a3a',8),value:70,massK:.6});
+  addBuilding(68,-50,{w:21,d:10,h:10,glb:'car',name:'乗用車',color:0xb0b6c0,tex:()=>stripeTex('#c8ced8','#8a93a2',6),value:50,massK:.8});
   // 追加ランドマーク（実写真→Meshyで3D化。看板ビルと入れ替え）
-  addBuilding(34,-103,{w:10,d:10,h:36,glb:'nanachan',name:'ナナちゃん',color:0xf4ecf7,tex:()=>stripeTex('#f4ecf7','#6c3483',8),value:180,massK:.5});
-  addBuilding(82,-64,{w:20,d:16,h:24,glb:'planetarium',name:'科学館プラネタリウム',color:0xc9ccd2,tex:()=>stripeTex('#dfe6ee','#9fb4c8',8),value:170,massK:.5});
-  addBuilding(84,-96,{w:28,d:24,h:16,glb:'dome',name:'ドーム',color:0xdfe6ee,tex:()=>stripeTex('#eef2f5','#b9c8d6',6),value:200,massK:.6});
-  addBuilding(-36,-112,{w:12,d:12,h:58,glb:'spiral',name:'スパイラルタワーズ',color:0x9fb4c8,tex:()=>stripeTex('#b9c8d6','#5b7a99',12),value:190,massK:.35});
+  addBuilding(34,-103,{w:10,d:10,h:36,glb:'nanachan',name:'ナナちゃん',color:0xf4ecf7,tex:()=>stripeTex('#f4ecf7','#6c3483',8),value:100,massK:.5});
+  addBuilding(82,-64,{w:20,d:16,h:24,glb:'planetarium',name:'科学館プラネタリウム',color:0xc9ccd2,tex:()=>stripeTex('#dfe6ee','#9fb4c8',8),value:90,massK:.5});
+  addBuilding(84,-96,{w:28,d:24,h:16,glb:'dome',name:'ドーム',color:0xdfe6ee,tex:()=>stripeTex('#eef2f5','#b9c8d6',6),value:110,massK:.6});
+  addBuilding(-36,-112,{w:12,d:12,h:58,glb:'spiral',name:'スパイラルタワーズ',color:0x9fb4c8,tex:()=>stripeTex('#b9c8d6','#5b7a99',12),value:100,massK:.35});
   // 街の小物：壊すと小銭（軽い物理・低価値）。道路沿いに点在
   const propKinds=[['街路樹',0x2e8b57,1.2,5],['信号',0x333333,.6,6],['看板',0xffc46b,2.4,4],['バス停',0x8fd3ff,3,3.2],['工事のコーン',0xe8761c,.8,1.4]];
   for(let i=0;i<36;i++){const k=propKinds[i%propKinds.length];const px=-78+(i*37)%156,pz=-24-((i*53)%118);
-    addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:1.5,massK:.25,tiltTh:18,dispTh:3})}
+    addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:3,massK:.25,tiltTh:18,dispTh:3})}
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
   for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
   goldenPin();
@@ -361,7 +361,7 @@ function layout(forceTheme){
 }
 
 // 金ピンビル：毎回ランダムな1棟が金色で高額。運ゲー要素
-function goldenPin(){const cand=buildings.filter(b=>!b.noSplit&&b.h>10&&b.value>1);if(!cand.length)return;const b=cand[Math.floor(MU()*cand.length)];b.golden=true;b.name='金ピンビル';b.value=Math.round(b.value*8*10)/10;
+function goldenPin(){const cand=buildings.filter(b=>!b.noSplit&&b.h>10&&b.value>1);if(!cand.length)return;const b=cand[Math.floor(MU()*cand.length)];b.golden=true;b.name='金ピンビル';b.value=Math.round(Math.min(b.value*8,b.value+150)*10)/10; // 金ピンは8倍、ただし上乗せは最大+150億まで（理論値のブレを抑える）
  const gold=new THREE.MeshStandardMaterial({color:0xffd400,metalness:.7,roughness:.25,emissive:0x664d00});b.meshes[0].material=b.meshes[0].material.map(()=>gold);
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.1,2.2,34,12,1,true),new THREE.MeshBasicMaterial({color:0xffd400,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));beacon.position.y=b.h/2+15;b.meshes[0].add(beacon);b.beacon=beacon}
 // ---------- 爆発 ----------
@@ -369,8 +369,8 @@ const fx=[];let shake=0;const REDUCED=matchMedia('(prefers-reduced-motion: reduc
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
-const VAL_K=.56; // 建物の点数の倍率（街ごとの合計は揃えない。平均が前と同じになるよう、測って決めた値）
-const THEORY_MAX=4500,STRIKE_BONUS=1000,SPARE_BONUS=300,TANK_AWARD=40;
+const VAL_K=.65; // 建物の点数の倍率（2026-12-23調整：名古屋の通常ビルを厚くし、倍率上限×3と合わせて理論値約8000億）
+const THEORY_MAX=8000,STRIKE_BONUS=400,SPARE_BONUS=200,TANK_AWARD=20,MUL_MAX=3;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
 function blast(px,py,pz,src){src=src||0;sfx('boom');if(!REDUCED)shake=Math.min(1.8,shake+.6);
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
@@ -395,7 +395,7 @@ function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);i
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
 // 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+CHAIN_EXTRA（上限なし）
 function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;lastAwardAt=performance.now();
- let mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);if(maxChainSeen>=8)mul*=1.5; // フィーバー：8連鎖到達で被害額1.5倍
+ let mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);if(maxChainSeen>=8)mul*=1.5;mul=Math.min(MUL_MAX,mul); // フィーバー：8連鎖到達で被害額1.5倍。倍率上限×3
  const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
  if(label)breakdown.push({name:label,add,chain});
  const nowMs=performance.now();comboN=(nowMs-comboLast<1600)?comboN+1:1;comboLast=nowMs;
@@ -499,11 +499,11 @@ function endRound(){if(state==='result')return;state='result';const n=buildings.
  const agg={};for(const e of breakdown)agg[e.name]=(agg[e.name]||0)+e.add;
  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
  document.getElementById('breakdown').innerHTML=rows.length?'<div><b>被害額の内訳</b><span>最大 '+maxChainSeen+'連鎖</span></div>'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1].toFixed(1)+'億</b></div>').join(''):'';
- const grade=money>=2200?'S':money>=1200?'A':money>=600?'B':money>=200?'C':'D';document.getElementById('grade').textContent=grade+'ランク！';
- const nextRank=money<200?['C',200]:money<600?['B',600]:money<1200?['A',1200]:money<2200?['S',2200]:null;
+ const grade=money>=4000?'S':money>=2000?'A':money>=900?'B':money>=300?'C':'D';document.getElementById('grade').textContent=grade+'ランク！';
+ const nextRank=money<300?['C',300]:money<900?['B',900]:money<2000?['A',2000]:money<4000?['S',4000]:null;
  document.getElementById('resTitle').textContent=theme.name+(nextRank?'　次は'+nextRank[0]+'ランクまであと'+(nextRank[1]-money).toFixed(1)+'億！':'　最高ランク達成！');document.getElementById('resMoney').textContent='被害額 '+fmt(money);
  const ach=[];try{const got=JSON.parse(localStorage.getItem('bb_ach')||'[]');const unlock=(id,label)=>{if(!got.includes(id)){got.push(id);ach.push(label)}};
- if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=1500)unlock('1500','被害額1500億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=800)unlock('nagoya','名古屋800億');
+ if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=3000)unlock('1500','被害額3000億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=2000)unlock('nagoya','名古屋2000億');
  localStorage.setItem('bb_ach',JSON.stringify(got))}catch(e){}
  const achTotal=(()=>{try{return JSON.parse(localStorage.getItem('bb_ach')||'[]').length}catch(e){return 0}})();
  document.getElementById('resSub').innerHTML=(ach.length?'<b style="color:#ffd400">実績解除：'+ach.join('／')+'</b><br>':'')+'実績 '+achTotal+' / 5　この街のベスト '+fmt(tBest)+(prevTBest>0&&money>prevTBest?'（更新！）':'')+'<br>壊した建物 '+n+' / '+buildings.length+'（'+Math.round(n/buildings.length*100)+'%）<br>ベスト '+fmt(best)+(prevBest>0&&money>prevBest?'　<b style="color:#ffd400">自己ベスト更新！</b>':'');document.getElementById('res').style.display='flex';
@@ -593,5 +593,5 @@ const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
 renderer.setAnimationLoop(step);
-window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*(1+.25*CHAIN_MAX)+tanks.length*TANK_AWARD+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*MUL_MAX+tanks.length*TANK_AWARD*1.5+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
