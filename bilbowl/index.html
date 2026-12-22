@@ -138,7 +138,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 ・下から上へスワイプして投げよう（速く払うほど強く、曲げるとスピン）<br>
 ・2投で被害額を競う。9割倒すと3投目「スペアチャンス」！<br>
 ・✨金色の金ピンビルは高額。光の柱が目印<br>
-・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.5倍、倍率上限×3）<br>
+・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.6倍、倍率上限×3.3）<br>
 ・球は通常／鉄球（貫通）／爆弾（爆発）の3種類<br>
 ・ガスタンクとオレンジのビルは爆発して誘爆するよ<br>
 <button id="helpClose" style="margin-top:12px;font-size:18px;padding:10px 28px;border:0;border-radius:24px;background:#ffd34e;font-weight:bold">わかった！</button>
@@ -369,8 +369,8 @@ const fx=[];let shake=0;const REDUCED=matchMedia('(prefers-reduced-motion: reduc
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
-const VAL_K=.65; // 建物の点数の倍率（2026-12-23調整：名古屋の通常ビルを厚くし、倍率上限×3と合わせて理論値約8000億）
-const THEORY_MAX=8000,STRIKE_BONUS=400,SPARE_BONUS=200,TANK_AWARD=20,MUL_MAX=3;
+const VAL_K=.60; // 建物の点数の倍率（2026-12-23再調整：基礎価値を少し下げ、連鎖・フィーバー側を強めて、めっちゃすごいプレイ約5000億・理論値約8000億）
+const THEORY_MAX=8000,STRIKE_BONUS=400,SPARE_BONUS=200,TANK_AWARD=20,MUL_MAX=3.3,FEVER_MUL=1.6;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
 function blast(px,py,pz,src){src=src||0;sfx('boom');if(!REDUCED)shake=Math.min(1.8,shake+.6);
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
@@ -395,7 +395,7 @@ function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);i
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
 // 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+CHAIN_EXTRA（上限なし）
 function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;lastAwardAt=performance.now();
- let mul=chain<=CHAIN_MAX?1+.25*chain:1+.25*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);if(maxChainSeen>=8)mul*=1.5;mul=Math.min(MUL_MAX,mul); // フィーバー：8連鎖到達で被害額1.5倍。倍率上限×3
+ let mul=chain<=CHAIN_MAX?1+.30*chain:1+.30*CHAIN_MAX+CHAIN_EXTRA*(chain-CHAIN_MAX);if(maxChainSeen>=8)mul*=FEVER_MUL;mul=Math.min(MUL_MAX,mul); // フィーバー：8連鎖到達で被害額1.6倍。倍率上限×3.3
  const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
  if(label)breakdown.push({name:label,add,chain});
  const nowMs=performance.now();comboN=(nowMs-comboLast<1600)?comboN+1:1;comboLast=nowMs;
@@ -499,11 +499,11 @@ function endRound(){if(state==='result')return;state='result';const n=buildings.
  const agg={};for(const e of breakdown)agg[e.name]=(agg[e.name]||0)+e.add;
  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
  document.getElementById('breakdown').innerHTML=rows.length?'<div><b>被害額の内訳</b><span>最大 '+maxChainSeen+'連鎖</span></div>'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1].toFixed(1)+'億</b></div>').join(''):'';
- const grade=money>=4000?'S':money>=2000?'A':money>=900?'B':money>=300?'C':'D';document.getElementById('grade').textContent=grade+'ランク！';
- const nextRank=money<300?['C',300]:money<900?['B',900]:money<2000?['A',2000]:money<4000?['S',4000]:null;
+ const grade=money>=5000?'S':money>=2500?'A':money>=1000?'B':money>=350?'C':'D';document.getElementById('grade').textContent=grade+'ランク！';
+ const nextRank=money<350?['C',350]:money<1000?['B',1000]:money<2500?['A',2500]:money<5000?['S',5000]:null;
  document.getElementById('resTitle').textContent=theme.name+(nextRank?'　次は'+nextRank[0]+'ランクまであと'+(nextRank[1]-money).toFixed(1)+'億！':'　最高ランク達成！');document.getElementById('resMoney').textContent='被害額 '+fmt(money);
  const ach=[];try{const got=JSON.parse(localStorage.getItem('bb_ach')||'[]');const unlock=(id,label)=>{if(!got.includes(id)){got.push(id);ach.push(label)}};
- if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=3000)unlock('1500','被害額3000億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=2000)unlock('nagoya','名古屋2000億');
+ if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=4000)unlock('1500','被害額4000億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=3000)unlock('nagoya','名古屋3000億');
  localStorage.setItem('bb_ach',JSON.stringify(got))}catch(e){}
  const achTotal=(()=>{try{return JSON.parse(localStorage.getItem('bb_ach')||'[]').length}catch(e){return 0}})();
  document.getElementById('resSub').innerHTML=(ach.length?'<b style="color:#ffd400">実績解除：'+ach.join('／')+'</b><br>':'')+'実績 '+achTotal+' / 5　この街のベスト '+fmt(tBest)+(prevTBest>0&&money>prevTBest?'（更新！）':'')+'<br>壊した建物 '+n+' / '+buildings.length+'（'+Math.round(n/buildings.length*100)+'%）<br>ベスト '+fmt(best)+(prevBest>0&&money>prevBest?'　<b style="color:#ffd400">自己ベスト更新！</b>':'');document.getElementById('res').style.display='flex';
@@ -593,5 +593,5 @@ const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
 renderer.setAnimationLoop(step);
-window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*MUL_MAX+tanks.length*TANK_AWARD*1.5+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*MUL_MAX+tanks.length*TANK_AWARD*FEVER_MUL+STRIKE_BONUS*FEVER_MUL)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
