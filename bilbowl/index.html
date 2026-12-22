@@ -46,7 +46,7 @@ import * as CANNON from 'cannon-es';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- 基本 ----------
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){document.getElementById('loading').textContent='この端末では3D表示が使えないみたい…別のブラウザで開いてね';throw e}renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,90,260);
 // ---------- ステージ（街のテーマ） ----------
 const THEMES=[
@@ -257,14 +257,14 @@ function goldenPin(){const cand=buildings.filter(b=>!b.noSplit&&b.h>10&&b.value>
  const gold=new THREE.MeshStandardMaterial({color:0xffd400,metalness:.7,roughness:.25,emissive:0x664d00});b.meshes[0].material=b.meshes[0].material.map(()=>gold);
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.1,2.2,34,12,1,true),new THREE.MeshBasicMaterial({color:0xffd400,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));beacon.position.y=b.h/2+15;b.meshes[0].add(beacon);b.beacon=beacon}
 // ---------- 爆発 ----------
-const fx=[];let shake=0;const puffGeo=new THREE.SphereGeometry(1,10,8),boomGeo=new THREE.SphereGeometry(1,20,14);const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
+const fx=[];let shake=0;const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;const puffGeo=new THREE.SphereGeometry(1,10,8),boomGeo=new THREE.SphereGeometry(1,20,14);const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
 const pendingBooms=[],pendingPush=[];let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
 const VAL_K=.56; // 建物の点数の倍率（街ごとの合計は揃えない。平均が前と同じになるよう、測って決めた値）
 const THEORY_MAX=4500,STRIKE_BONUS=1000,SPARE_BONUS=300,TANK_AWARD=40;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
-function blast(px,py,pz,src){src=src||0;sfx('boom');shake=Math.min(1.8,shake+.6);
+function blast(px,py,pz,src){src=src||0;sfx('boom');if(!REDUCED)shake=Math.min(1.8,shake+.6);
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
   if(dist<BLAST_R){const f=(1-dist/BLAST_R);b.body.wakeUp();b.body.applyImpulse(new CANNON.Vec3(dx/(dist||1)*f*b.body.mass*26,f*b.body.mass*18,dz/(dist||1)*f*b.body.mass*26),new CANNON.Vec3(0,b.h*.4,0));b.chain=Math.max(b.chain,1)}
   if(dist<BLAST_IN||(b.volatile&&dist<BLAST_CH))b.chain=Math.max(b.chain,src+1);
@@ -292,7 +292,13 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
  if(label)breakdown.push({name:label,add,chain});
  const nowMs=performance.now();comboN=(nowMs-comboLast<1600)?comboN+1:1;comboLast=nowMs;
  if(chain>=5)hitStop=Math.max(hitStop,.09);if(chain>=2||comboN>=5){comboEl.innerHTML=(maxChainSeen>=8?'🔥フィーバー！ ':'')+(chain>=2?chain+'連鎖':'連続倒壊 '+comboN)+'<small>倍率 ×'+mul.toFixed(2)+'</small>';comboEl.classList.add('on');clearTimeout(comboT);comboT=setTimeout(()=>comboEl.classList.remove('on'),1300)}
- sfx('coin',Math.min(8,chain));if(label==='金ピンビル'){flash('✨金ピンビル倒壊！');if(navigator.vibrate)navigator.vibrate([80,40,120])}
+ sfx('coin',Math.min(8,chain));
+ if((add>=25||(label&&label!=='建物'&&label!=='爆発ビル'))&&document.querySelectorAll('.pop').length<12){
+  const v=new THREE.Vector3(x,y,z).project(camera);
+  if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const el=document.createElement('div');el.className='pop';
+   el.textContent=(label&&label!=='建物'?label+' ':'')+'+'+add.toFixed(1)+'億';
+   el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+   el.style.fontSize=(add>=100?30:add>=50?24:19)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1250)}}if(label==='金ピンビル'){flash('✨金ピンビル倒壊！');if(navigator.vibrate)navigator.vibrate([80,40,120])}
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const gb=buildings.find(b=>b.golden&&!b.destroyed);const best=+localStorage.getItem('bb_best')||0;
@@ -419,7 +425,7 @@ try{if(!localStorage.getItem('bb_tut')){const tut=document.getElementById('tut')
 const clock=new THREE.Clock();let still=0,fpsAcc=0,fpsN=0,fpsT=0,liteDone=false;
 let liteStage=0;
 function fpsWatch(dt){if(liteDone||state==='aim')return;fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT>4){const avg=fpsN/fpsAcc;
- if(avg<28){liteStage++;if(liteStage===1){renderer.setPixelRatio(1)}else{liteDone=true;renderer.setPixelRatio(.75);renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+ if(avg<28){liteStage++;if(liteStage===1){renderer.setPixelRatio(1)}else{liteDone=true;flash('軽量モードにしたよ');renderer.setPixelRatio(.75);renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
  fpsAcc=0;fpsN=0;fpsT=0}}
 function step(){let dt=Math.min(.033,clock.getDelta());if(hitStop>0){hitStop-=dt;dt*=.12}tick(dt);cam(dt);renderer.render(scene,camera);fpsWatch(dt)}
 function tick(dt){
@@ -475,6 +481,7 @@ setInterval(()=>{const now=performance.now();if(state==='fly'&&now-launchAt>9500
 // 想定外の JS エラーが出たら画面の隅に小さく出す（原因をつかむため）
 const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4px;bottom:2px;z-index:9;font:9px monospace;color:#0006;pointer-events:none;max-width:95vw;word-break:break-all';document.body.appendChild(dbg);
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
 renderer.setAnimationLoop(step);
 window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*(1+.25*CHAIN_MAX)+tanks.length*TANK_AWARD+STRIKE_BONUS)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
