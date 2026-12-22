@@ -33,6 +33,101 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 #ballDesc{position:fixed;left:14px;bottom:64px;z-index:6;color:#fff;font-size:14px;font-weight:900;text-shadow:0 2px 0 #0009;pointer-events:none}
 @media (max-height:700px){#grade{font-size:44px}#res b{font-size:34px}#res button{font-size:18px;padding:9px 22px}#rkList{max-height:18vh}#breakdown{max-height:18vh}}
 @media (prefers-reduced-motion:reduce){#res>*,#res button{animation:none;transition:none}}
+
+/* ===== スマホレイアウト（2026-12-23） ===== */
+#res{touch-action:pan-y}
+#rkList,#breakdown{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#rkList{font-size:18px}
+#rkList li{padding:5px 10px;border-radius:10px}
+#resSub{font-size:15px;line-height:1.6}
+@media (max-width:600px){
+ #hud{padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+ #money{font-size:36px;text-shadow:0 2px 0 #0008,0 0 12px #0006}
+ #sub{font-size:14px;line-height:1.45;max-width:52vw;background:#0006;border-radius:14px;padding:7px 11px;text-shadow:none}
+ #delta{left:12px;top:calc(58px + env(safe-area-inset-top));font-size:24px}
+ #themeBtn{left:12px!important;top:calc(96px + env(safe-area-inset-top))!important;height:48px;padding:0 16px!important;font-size:15px!important;border-radius:24px!important}
+ #topBtn{right:12px;top:calc(96px + env(safe-area-inset-top));width:50px;height:50px;font-size:14px}
+ #muteBtn{right:12px!important;top:calc(154px + env(safe-area-inset-top))!important;width:50px!important;height:50px!important}
+ #helpBtn{right:12px!important;top:calc(212px + env(safe-area-inset-top))!important;width:50px!important;height:50px!important}
+ #ballSel{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
+ #ballSel button{flex:1;height:58px;padding:0;font-size:17px;border-radius:16px}
+ #ballDesc{left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));font-size:15px;white-space:nowrap;background:#0006;border-radius:999px;padding:6px 14px;text-shadow:none}
+ #power{bottom:calc(128px + env(safe-area-inset-bottom));width:72vw;height:16px}
+ #hint{bottom:calc(146px + env(safe-area-inset-bottom));font-size:44px}
+ #tut{bottom:calc(216px + env(safe-area-inset-bottom));font-size:20px;padding:0 18px;line-height:1.45}
+ #combo{top:15%;font-size:clamp(38px,12.5vw,56px);padding:0 10px}
+ #combo small{font-size:20px}
+ #big{font-size:clamp(46px,15vw,72px)}
+ #loading{font-size:20px!important;padding:0 20px;line-height:1.5}
+ #help>div{width:calc(100vw - 32px);max-width:420px;box-sizing:border-box;max-height:88dvh;overflow-y:auto;padding:20px!important;font-size:16px!important;line-height:1.75!important}
+ #helpClose{width:100%;height:54px;font-size:18px!important;padding:0!important}
+ /* 結果画面：ランキングを大きく、ボタンは押しやすく */
+ #res{flex-flow:row wrap;align-content:flex-start;justify-content:center;gap:8px;background:#000b;padding:calc(16px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+ #res>*{flex:0 0 100%}
+ #grade{font-size:54px}
+ #resTitle{font-size:19px!important;line-height:1.45;font-weight:bold}
+ #res b#resMoney{font-size:38px;line-height:1.2}
+ #resSub{font-size:15px;line-height:1.6}
+ #breakdown{width:100%;min-width:0;box-sizing:border-box;font-size:15px;max-height:20dvh;padding:10px 14px}
+ #rkForm{width:100%}
+ #rkName{flex:1;min-width:0;height:54px;font-size:18px;padding:0 14px;box-sizing:border-box}
+ #res #rkSend{height:54px;padding:0 26px;font-size:18px;margin:0;border-radius:27px}
+ #rkList{width:100%;min-width:0;box-sizing:border-box;margin:2px 0 0;background:#ffffff1f;border-radius:16px;padding:8px;font-size:19px;line-height:1.5;max-height:38dvh}
+ #rkList::before{content:'🏆 ランキング';display:block;font-weight:900;font-size:20px;padding:4px 10px 8px;color:#ffe14a}
+ #rkList li{padding:9px 12px;border-bottom:1px solid #ffffff2a;gap:12px}
+ #rkList li:last-child{border-bottom:0}
+ #rkList li.me{background:#ffd34e33;color:#ffe14a}
+ #res #rkRename{flex:0 0 auto;height:44px;font-size:14px;padding:0 20px;margin:0}
+ #res button{margin-top:0}
+ #res #again{height:62px;font-size:23px;border-radius:31px}
+ #res #nextStage,#res #shareBtn{flex:1 1 42%;height:56px;font-size:18px;padding:0 8px;border-radius:28px}
+}
+/* 横持ち（高さが低い画面） */
+@media (max-height:500px) and (max-width:950px){
+ #hud{padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+ #money{font-size:28px}
+ #sub{font-size:13px;line-height:1.4;max-width:56vw;background:#0006;border-radius:12px;padding:5px 10px;text-shadow:none}
+ #delta{left:12px;top:44px;font-size:20px}
+ #themeBtn{left:12px!important;top:74px!important;height:44px;padding:0 14px!important;font-size:14px!important}
+ #topBtn{right:10px;top:64px;width:46px;height:46px;font-size:13px}
+ #muteBtn{right:10px!important;top:118px!important;width:46px!important;height:46px!important}
+ #helpBtn{right:10px!important;top:172px!important;width:46px!important;height:46px!important}
+ #ballSel{left:12px;right:auto;width:min(48vw,360px);bottom:calc(10px + env(safe-area-inset-bottom))}
+ #ballSel button{flex:1;height:50px;padding:0;font-size:15px;border-radius:14px}
+ #ballDesc{left:12px;transform:none;bottom:calc(68px + env(safe-area-inset-bottom));font-size:14px;white-space:nowrap;background:#0006;border-radius:999px;padding:5px 12px;text-shadow:none}
+ #power{bottom:calc(108px + env(safe-area-inset-bottom));width:min(48vw,340px)}
+ #hint{left:auto;right:16vw;width:60px;bottom:calc(64px + env(safe-area-inset-bottom));font-size:36px}
+ #tut{bottom:calc(120px + env(safe-area-inset-bottom));font-size:18px}
+ #combo{top:12%;font-size:40px}
+ #big{font-size:48px}
+ #help>div{max-height:92dvh;overflow-y:auto;font-size:15px!important}
+ #res{gap:6px;padding:12px}
+ #grade{font-size:38px}
+ #resTitle{font-size:17px!important}
+ #res b#resMoney{font-size:30px}
+ #breakdown{max-height:22dvh}
+ #rkList{font-size:17px;max-height:30dvh}
+ #rkList li{padding:6px 12px}
+ #res #again{height:54px;font-size:20px}
+ #res #nextStage,#res #shareBtn{height:50px}
+}
+
+@media (max-width:600px){
+ #grade{order:1}#resTitle{order:2}#resMoney{order:3}#resSub{order:4}
+ #res #again{order:5}#res #nextStage{order:6}#res #shareBtn{order:7}
+ #breakdown{order:8}#rkForm{order:9}#rkList{order:10}#res #rkRename{order:11}
+}
+@media (max-height:500px) and (max-width:950px){
+ #res{flex-flow:row wrap;align-content:flex-start;justify-content:center}
+ #res>*{flex:0 0 100%}
+ #grade{order:1}#resTitle{order:2}#resMoney{order:3}#resSub{order:4}
+ #res #again{order:5}#res #nextStage{order:6;flex:1 1 42%}#res #shareBtn{order:7;flex:1 1 42%}
+ #breakdown{order:8}#rkForm{order:9}#rkList{order:10}#res #rkRename{order:11;flex:0 0 auto}
+ #rkForm{display:flex;gap:8px}#rkName{flex:1;min-width:0;height:50px;font-size:17px;box-sizing:border-box}
+ #res #rkSend{height:50px;margin:0;padding:0 24px}
+ #rkList{width:100%;min-width:0;box-sizing:border-box;background:#ffffff1f;border-radius:16px;padding:8px}
+ #rkList::before{content:'🏆 ランキング';display:block;font-weight:900;font-size:18px;padding:4px 10px 6px;color:#ffe14a}
+}
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ…</div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
@@ -315,7 +410,7 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const gb=buildings.find(b=>b.golden&&!b.destroyed);const best=+localStorage.getItem('bb_best')||0;
- const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'<br>投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length+(gb?'<br>✨金ピンは'+(gb.body.position.x<-12?'左の方！':gb.body.position.x>12?'右の方！':'正面！'):'')+(best>0?'<br>ベスト '+fmt(best):'')}
+ const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length+(gb?'　✨金ピンは'+(gb.body.position.x<-12?'左の方！':gb.body.position.x>12?'右の方！':'正面！'):'')+(best>0?'<br>ベスト '+fmt(best):'')}
 
 // ---------- 球 ----------
 const lookT=new THREE.Vector3(0,5,-20);let trail=null,trailPts=[];let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
