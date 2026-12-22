@@ -302,7 +302,7 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const gb=buildings.find(b=>b.golden&&!b.destroyed);const best=+localStorage.getItem('bb_best')||0;
- subEl.innerHTML=theme.name+'<br>投 '+Math.min(throwNo+(state==='aim'?1:0),2)+' / 2<br>壊した '+n+' / '+buildings.length+(gb?'<br>✨金ピンは'+(gb.body.position.x<-12?'左の方！':gb.body.position.x>12?'右の方！':'正面！'):'')+(best>0?'<br>ベスト '+fmt(best):'')}
+ const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'<br>投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length+(gb?'<br>✨金ピンは'+(gb.body.position.x<-12?'左の方！':gb.body.position.x>12?'右の方！':'正面！'):'')+(best>0?'<br>ベスト '+fmt(best):'')}
 
 // ---------- 球 ----------
 const lookT=new THREE.Vector3(0,5,-20);let trail=null,trailPts=[];let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
@@ -377,10 +377,9 @@ rkSend.onclick=async()=>{const name=(rkName.value||'').trim().slice(0,12);if(!na
 rkRename.onclick=()=>{rkMode='rename';rkName.value=lsGet('bb_name','');rkForm.style.display='flex';rkRename.style.display='none';rkSend.disabled=false}
 
 // ---------- 進行 ----------
-function finishThrow(){const gained=buildings.filter(b=>b.destroyed).length;
- if(throwNo>=2){endRound()}else{setTimeout(()=>newBall(),700)}
- state='wait2'}
-const allDown=()=>buildings.length>0&&buildings.every(b=>b.destroyed),roundDone=()=>throwNo>=2||allDown();
+const allDown=()=>buildings.length>0&&buildings.every(b=>b.destroyed);
+const destroyedRatio=()=>buildings.length?buildings.filter(b=>b.destroyed).length/buildings.length:0;
+const roundDone=()=>allDown()||throwNo>=3||(throwNo>=2&&destroyedRatio()<.9);
 function endRound(){if(state==='result')return;state='result';const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
  if(strike)award(STRIKE_BONUS,'STRIKEボーナス',0,0,0,0);else if(spare)award(SPARE_BONUS,'SPAREボーナス',0,0,0,0);shown=money;moneyEl.textContent=fmt(money);
  const prevBest=+localStorage.getItem('bb_best')||0;const best=Math.max(money,prevBest);
@@ -470,7 +469,7 @@ let waitAt=0,hitStop=0,waitToken=0;
 function finishThrowCheck(){if(state!=='fly')return;state='wait2';waitAt=performance.now();const tk=++waitToken;
  const hit=buildings.some(b=>b.destroyed);if(!hit&&money===0&&throwNo===1){{shake=.5}}
  const settle=()=>{if(state!=='wait2'||tk!==waitToken)return;const quiet=performance.now()-lastAwardAt;
-  if((quiet>1100&&performance.now()-waitAt>900)||performance.now()-waitAt>4500){if(roundDone())endRound();else{flash('1投目 '+(money-moneyAtThrowStart).toFixed(1)+'億！あと1投！');newBall()}}else setTimeout(settle,250)};
+  if((quiet>1100&&performance.now()-waitAt>900)||performance.now()-waitAt>4500){if(roundDone())endRound();else{flash(throwNo>=2?'🎳スペアチャンス！あと1投！':'1投目 '+(money-moneyAtThrowStart).toFixed(1)+'億！あと1投！');newBall()}}else setTimeout(settle,250)};
  setTimeout(settle,900)}
 function spareFx(){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#ffd34e;pointer-events:none;opacity:.7;transition:opacity 1s;z-index:7';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1200);shake=.8;for(let i=0;i<18;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(18+Math.random()*16)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.2+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*540)+'deg)',20+Math.random()*500);setTimeout(()=>c.remove(),3000)}}
 function strikeFx(){if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;opacity:1;transition:opacity 1.2s';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1400);shake=1.5;for(let i=0;i<40;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(20+Math.random()*24)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.5+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*720)+'deg)',20+Math.random()*600);setTimeout(()=>c.remove(),3500)}}
