@@ -589,7 +589,7 @@ function tick(dt){
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
- if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);ball.position.y=-50;ballMesh.visible=false} // 爆弾は爆発で消費される
+ if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()} // 爆弾は爆発で消費される
  if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const gate=hardStage()?Math.pow(Math.max(0,Math.min(1,(sp-18)/42)),1.5):1;if(gate<=0)continue;const k=Math.min(sp,90)*.05*gate*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
  // 同期
  for(const b of buildings){if(b.beacon&&!b.destroyed)b.beacon.material.opacity=.2+.14*Math.sin(settleT*5);if(!b.broken||b.noSplit){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion); // noSplitは壊れた後もGLBをボディに同期し続ける
@@ -603,7 +603,7 @@ function tick(dt){
  if(state==='fly'){trailPts.push(ball.position.x,ball.position.y,ball.position.z);if(trailPts.length>180)trailPts.splice(0,3);
   if(!trail){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(180),3));trail=new THREE.Line(geo,new THREE.LineBasicMaterial({color:ballType==='bomb'?0xff8c1a:ballType==='iron'?0xcfd8e3:0xffffff,transparent:true,opacity:.8}));trail.frustumCulled=false;scene.add(trail)}
   const attr=trail.geometry.getAttribute('position');attr.array.set(trailPts);attr.needsUpdate=true;trail.geometry.setDrawRange(0,trailPts.length/3)}
- if(state==='fly'&&ballType==='bomb'&&Math.random()<.5)puff(ball.position,1.2,0xffa726);
+ if(state==='fly'&&ballType==='bomb'&&bombArmed&&Math.random()<.5)puff(ball.position,1.2,0xffa726);
  if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-170||Math.abs(ball.position.x)>130||ball.position.y<-5))||wall>8){
    const hit=buildings.some(b=>b.destroyed);finishThrowCheck()}}
  // エフェクト
