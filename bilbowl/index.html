@@ -131,19 +131,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ…</div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
-<div id="prog" style="position:fixed;left:0;top:0;height:6px;width:0%;background:linear-gradient(90deg,#ffe14a,#ff3b30);z-index:7;transition:width .3s"></div><div id="delta"></div><div id="power"><div id="powerFill"></div></div><div id="ballDesc">通常球：バランス型</div><div id="big"></div><div id="combo"></div><div id="tut"></div><div id="ballSel"><button data-ball="normal" class="on">通常球</button><button data-ball="iron">鉄球</button><button data-ball="bomb">爆弾</button></div><button id="topBtn" aria-label="俯瞰表示の切り替え">俯瞰</button><button id="muteBtn" style="position:fixed;right:14px;top:152px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;font-size:20px;box-shadow:0 2px 0 #0004">🔊</button><button id="helpBtn" aria-label="遊び方" style="position:fixed;right:14px;top:212px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;color:#234;font-size:22px;font-weight:bold;box-shadow:0 2px 0 #0004">?</button>
-<div id="help" style="display:none;position:fixed;inset:0;z-index:10;background:#000b;color:#fff;align-items:center;justify-content:center">
-<div style="background:#1e2a3a;border-radius:18px;padding:22px 26px;max-width:min(88vw,420px);line-height:1.75;font-size:16px">
-<b style="font-size:22px">🎳 遊び方</b><br>
-・下から上へスワイプして投げよう（速く払うほど強く、曲げるとスピン）<br>
-・2投で被害額を競う。9割倒すと3投目「スペアチャンス」！<br>
-・✨金色の金ピンビルは高額。光の柱が目印<br>
-・連鎖が伸びるほど倍率アップ。8連鎖でフィーバー（1.6倍、倍率上限×3.3）<br>
-・球は通常／鉄球（貫通）／爆弾（爆発）の3種類<br>
-・ガスタンクとオレンジのビルは爆発して誘爆するよ<br>
-・🏗️工事現場はめっちゃ固くて高得点！普通の速さじゃほぼ倒れないから、めっちゃ速くスワイプしてね（鉄球もおすすめ）<br>
-<button id="helpClose" style="margin-top:12px;font-size:18px;padding:10px 28px;border:0;border-radius:24px;background:#ffd34e;font-weight:bold">わかった！</button>
-</div></div>
+<div id="prog" style="position:fixed;left:0;top:0;height:6px;width:0%;background:linear-gradient(90deg,#ffe14a,#ff3b30);z-index:7;transition:width .3s"></div><div id="delta"></div><div id="power"><div id="powerFill"></div></div><div id="big"></div><div id="combo"></div><div id="tut"></div><div id="ballSel"><button data-ball="normal" class="on">通常球</button><button data-ball="iron">鉄球</button><button data-ball="bomb">爆弾</button></div><button id="topBtn" aria-label="俯瞰表示の切り替え">俯瞰</button><button id="muteBtn" style="position:fixed;right:14px;top:152px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;font-size:20px;box-shadow:0 2px 0 #0004">🔊</button>
 <button id="themeBtn" style="position:fixed;left:14px;top:92px;z-index:6;border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:bold;background:#ffffffd9;color:#234;box-shadow:0 2px 0 #0004">街を変える</button>
 <div id="res"><div id="grade"></div><div id="resTitle" style="font-size:30px"></div><b id="resMoney"></b><div id="resSub"></div><div id="breakdown"></div><div id="rkForm"><input id="rkName" maxlength="12" placeholder="名前" autocomplete="off"><button id="rkSend">登録</button></div><ol id="rkList"></ol><button id="rkRename" style="display:none">名前変更</button><button id="again">もう一回</button><button id="nextStage" style="background:#8fd3ff">次の街へ</button><button id="shareBtn">結果をコピー</button></div>
 <script>setTimeout(function(){if(!window.__bb){var l=document.getElementById('loading');if(l){l.innerHTML='読み込みに失敗したかも…<br>通信を確認して再読み込みしてね';l.style.pointerEvents='auto';l.onclick=function(){location.reload()}}}},9000)</script>
@@ -465,25 +453,25 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
   if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const el=document.createElement('div');el.className='pop';
    el.textContent=(label&&label!=='建物'?label+' ':'')+'+'+add.toFixed(1)+'億';
    el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';
-   el.style.fontSize=(add>=100?30:add>=50?24:19)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1250)}}if(label==='金ピンビル'){fxSprite('fx_sparkle.png',x,y,z,36,.9);flash('✨金ピンビル倒壊！');if(navigator.vibrate)navigator.vibrate([80,40,120])}
+   el.style.fontSize=(add>=100?30:add>=50?24:19)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1250)}}if(label==='金ピンビル'){fxSprite('fx_sparkle.png',x,y,z,36,.9);if(navigator.vibrate)navigator.vibrate([80,40,120])}
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const gb=buildings.find(b=>b.golden&&!b.destroyed);const best=+localStorage.getItem('bb_best')||0;
- const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length+(gb?'　✨金ピンは'+(gb.body.position.x<-12?'左の方！':gb.body.position.x>12?'右の方！':'正面！'):'')+(theme.id==='kouji'?'<br>🏗️固い！めっちゃ速く払って！':'')+(best>0?'<br>ベスト '+fmt(best):'')}
+ const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length+(best>0?'<br>ベスト '+fmt(best):'')}
 
 // ---------- 球 ----------
 const lookT=new THREE.Vector3(0,5,-20);let trail=null,trailPts=[];let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
 const BALL_R=5.5,START=new CANNON.Vec3(0,BALL_R,30);
 const BALL_TYPES={normal:{r:5.5,mass:7000,color:0x2a2f9e,label:'通常球',desc:'通常球：バランス型'},iron:{r:4.2,mass:14000,color:0x555c66,label:'鉄球',desc:'鉄球：重くてまっすぐ貫通！'},bomb:{r:5,mass:5000,color:0x222222,label:'爆弾',desc:'爆弾：当たった瞬間に大爆発！'}};
 let ballType='normal',bombArmed=false;
-document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(state!=='aim')return;ballType=btn.dataset.ball;document.querySelectorAll('#ballSel button').forEach(b=>b.classList.toggle('on',b===btn));document.getElementById('ballDesc').textContent=BALL_TYPES[ballType].desc;newBall()});
+document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(state!=='aim')return;ballType=btn.dataset.ball;document.querySelectorAll('#ballSel button').forEach(b=>b.classList.toggle('on',b===btn));newBall()});
 function newBall(){if(ball){world.removeBody(ball);scene.remove(ballMesh)}
  const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;
  ball=new CANNON.Body({mass:bt.mass,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(bt.r));ball.position.set(0,bt.r,30);ball.userData={kind:'ball'};world.addBody(ball);
  ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?24:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z}}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(bt.r,32,20),new THREE.MeshStandardMaterial({color:bt.color,metalness:.3,roughness:.35}));ballMesh.castShadow=true;scene.add(ballMesh);
  for(const o of [[.9,1.2],[-.4,1.6],[.2,2.1]]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.4,10),new THREE.MeshStandardMaterial({color:0x111}));h.position.set(o[0],o[1]+.2,-bt.r+.3);h.lookAt(0,0,0);ballMesh.add(h)}
- state='aim';flightT=0;spinAcc=0;trailPts=[];aimX=0;if(guide){guide.visible=true;guide.position.x=0}document.getElementById('ballDesc').style.display='block';if(trail){scene.remove(trail);trail.geometry.dispose();trail.material.dispose();trail=null}document.getElementById('ballSel').style.display='flex';document.getElementById('hint').style.opacity=1;topBtn.style.display='block';setTop(false);updSub()}
+ state='aim';flightT=0;spinAcc=0;trailPts=[];aimX=0;if(guide){guide.visible=true;guide.position.x=0}if(trail){scene.remove(trail);trail.geometry.dispose();trail.material.dispose();trail=null}document.getElementById('ballSel').style.display='flex';document.getElementById('hint').style.opacity=1;topBtn.style.display='block';setTop(false);updSub()}
 
 
 // ---------- 俯瞰（投げる前に街の配置を確かめる） ----------
@@ -493,14 +481,11 @@ function setTop(v){topView=v&&state==='aim';topBtn.classList.toggle('on',topView
 topBtn.onclick=()=>{audio();setTop(!topView)};
 const muteBtn=document.getElementById('muteBtn');muteBtn.textContent=muted?'🔇':'🔊';
 muteBtn.onclick=()=>{muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';try{localStorage.setItem('bb_mute',muted?'1':'0')}catch(e){}};
-document.getElementById('helpBtn').onclick=()=>{document.getElementById('help').style.display='flex'};
-document.getElementById('helpClose').onclick=()=>{document.getElementById('help').style.display='none'};
-document.getElementById('help').addEventListener('pointerdown',e=>{if(e.target.id==='help')e.target.style.display='none'});
 document.getElementById('themeBtn').onclick=()=>{if(state!=='aim'||throwNo>0)return;const i=THEMES.findIndex(t=>t.id===theme.id);resetRound(THEMES[(i+1)%THEMES.length].id);flash(theme.name)};
 
 // ---------- スワイプ ----------
 const pts=[];let down=false;
-addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||document.getElementById('help').style.display==='flex')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
+addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
 addEventListener('pointermove',e=>{if(!down)return;pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
  if(state==='aim'&&pts.length>1){const p0=pts[0];if(guide)guide.position.x=Math.max(-16,Math.min(16,(e.clientX-p0.x)/9));
   const rec=pts.filter(p=>performance.now()-p.t<140);if(rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=Math.max(16,b.t-a.t);const sp=Math.hypot((b.x-a.x)/dt*1000,(b.y-a.y)/dt*1000);
@@ -515,7 +500,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=hardStage()?.18:.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;moneyAtThrowStart=money;if(guide)guide.visible=false;document.getElementById('ballSel').style.display='none';document.getElementById('ballDesc').style.display='none';document.getElementById('power').style.opacity=0;document.getElementById('hint').style.opacity=0;document.getElementById('tut').textContent='';try{localStorage.setItem('bb_tut','1')}catch(e){}audio();updSub()}
+ for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=hardStage()?.18:.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;moneyAtThrowStart=money;if(guide)guide.visible=false;document.getElementById('ballSel').style.display='none';document.getElementById('power').style.opacity=0;document.getElementById('hint').style.opacity=0;document.getElementById('tut').textContent='';try{localStorage.setItem('bb_tut','1')}catch(e){}audio();updSub()}
 
 
 addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
@@ -591,11 +576,11 @@ function puff(p,s,col){for(let i=0;i<5;i++){const m=new THREE.Mesh(puffGeo,new T
 
 // ---------- ループ ----------
 layout();newBall();loadImgs().then(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'});setTimeout(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'},6000); // 画像は後読み込み：先に街を表示し、届いた分から外壁に使う（次回layoutで反映）
-try{if(!localStorage.getItem('bb_tut')){const tut=document.getElementById('tut');const msgs=['下から上へスワイプして投げよう！','速く払うほど強く飛ぶよ','曲げるとスピンもかかる！','金色のビルは高額だよ！','球は3種類、街も変えられるよ！'];let ti=0;tut.textContent=msgs[0];const tiv=setInterval(()=>{if(state!=='aim'){clearInterval(tiv);tut.textContent='';return}ti=(ti+1)%msgs.length;tut.textContent=msgs[ti]},1800)}}catch(e){}camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
+camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
 const clock=new THREE.Clock();let still=0,fpsAcc=0,fpsN=0,fpsT=0,liteDone=false;
 let liteStage=0;
 function fpsWatch(dt){if(liteDone||state==='aim')return;fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT>4){const avg=fpsN/fpsAcc;
- if(avg<28){liteStage++;if(liteStage===1){renderer.setPixelRatio(1)}else{liteDone=true;flash('軽量モードにしたよ');renderer.setPixelRatio(.75);renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+ if(avg<28){liteStage++;if(liteStage===1){renderer.setPixelRatio(1)}else{liteDone=true;renderer.setPixelRatio(.75);renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
  fpsAcc=0;fpsN=0;fpsT=0}}
 function step(){let dt=Math.min(.033,clock.getDelta());if(hitStop>0){hitStop-=dt;dt*=.12}tick(dt);cam(dt);renderer.render(scene,camera);fpsWatch(dt)}
 function tick(dt){
@@ -640,7 +625,7 @@ let waitAt=0,hitStop=0,waitToken=0;
 function finishThrowCheck(){if(state!=='fly')return;state='wait2';waitAt=performance.now();const tk=++waitToken;
  const hit=buildings.some(b=>b.destroyed);if(!hit&&money===0&&throwNo===1){{shake=.5}}
  const settle=()=>{if(state!=='wait2'||tk!==waitToken)return;const quiet=performance.now()-lastAwardAt;
-  if((quiet>1100&&performance.now()-waitAt>900)||performance.now()-waitAt>4500){if(roundDone())endRound();else{flash(throwNo>=2?'🎳スペアチャンス！あと1投！':'1投目 '+(money-moneyAtThrowStart).toFixed(1)+'億！あと1投！');newBall()}}else setTimeout(settle,250)};
+  if((quiet>1100&&performance.now()-waitAt>900)||performance.now()-waitAt>4500){if(roundDone())endRound();else{newBall()}}else setTimeout(settle,250)};
  setTimeout(settle,900)}
 function spareFx(){const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#ffd34e;pointer-events:none;opacity:.7;transition:opacity 1s;z-index:7';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1200);shake=.8;for(let i=0;i<18;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(18+Math.random()*16)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.2+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*540)+'deg)',20+Math.random()*500);setTimeout(()=>c.remove(),3000)}}
 function strikeFx(){if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;opacity:1;transition:opacity 1.2s';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),1400);shake=1.5;for(let i=0;i<40;i++){const c=document.createElement('div');c.textContent='¥';c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(20+Math.random()*24)+'px;color:#ffc400;pointer-events:none;transition:transform '+(1.5+Math.random())+'s ease-in;z-index:9';document.body.appendChild(c);setTimeout(()=>c.style.transform='translateY('+(innerHeight+60)+'px) rotate('+(Math.random()*720)+'deg)',20+Math.random()*600);setTimeout(()=>c.remove(),3500)}}
