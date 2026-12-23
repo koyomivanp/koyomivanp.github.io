@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog | Touya Oshima</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#09090f">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Touya Oshima">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --game:#f59e0b; --art:#e879f9; --bg:#09090f; --surface:#12121c; --text:#f1f5f9; --muted:#94a3b8; --line:rgba(255,255,255,0.08); --grad:linear-gradient(135deg,#f59e0b,#e879f9,#38bdf8); }
+    body { font-family:"Noto Sans JP",sans-serif; background:var(--bg); color:var(--text); line-height:1.7; }
+    nav { position:fixed; top:0; width:100%; background:rgba(9,9,15,0.85); backdrop-filter:blur(16px); padding:14px clamp(20px,4vw,48px); display:flex; justify-content:space-between; align-items:center; z-index:100; border-bottom:1px solid var(--line); }
+    nav .logo { font-family:Outfit,sans-serif; font-weight:800; font-size:1rem; color:var(--text); letter-spacing:.06em; text-decoration:none; }
+    nav .logo span { color:var(--game); }
+    nav a { color:var(--muted); text-decoration:none; margin-left:28px; font-size:.88rem; font-family:Outfit,sans-serif; }
+    nav a:hover { color:var(--text); }
+    .wrap { padding:120px 20px 60px; max-width:820px; margin:0 auto; min-height:100vh; }
+    h1 { font-size:2.2rem; font-weight:900; text-align:center; margin-bottom:8px; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .lead { text-align:center; color:var(--muted); margin-bottom:40px; font-size:.95rem; }
+    .post { display:grid; grid-template-columns:6.5em 1fr auto; gap:14px; align-items:baseline; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; margin-bottom:10px; color:var(--text); text-decoration:none; transition:border-color .2s; }
+    .post:hover { border-color:var(--art); }
+    .d { color:var(--muted); font-family:Outfit,sans-serif; font-size:.85rem; }
+    .t { font-weight:700; }
+    .s { font-size:.72rem; padding:2px 10px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
+    .s.k { color:var(--game); } .s.i { color:#38bdf8; }
+    @media (max-width:600px) { .post { grid-template-columns:1fr; gap:4px; } .s { justify-self:start; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="./" class="logo">TOUYA <span>OSHIMA</span></a>
+    <div><a href="./">Home</a><a href="artwork.html">Art Gallery</a></div>
+  </nav>
+  <main class="wrap">
+    <h1>Blog</h1>
+    <p class="lead">ゼミのブログに書いた記事の一覧（27本）。リンク先で読めます。</p>
+    <div>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-tokai-strike/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">街にボウリングの玉を投げ込むゲーム「倒壊ストライク」を作っている</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-muse-claude/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">Muse×Claudeが思いのほか便利だった</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-10-meteor-deflection/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-10</span><span class="t">隕石の軌道を逸らして地球を救った話</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-10-nagareboshi-bunko/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-10</span><span class="t">流れ星文庫</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-10-illustration/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-10</span><span class="t">模写で絵の練習を始めました</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-10-gyuri-sokuho/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-10</span><span class="t">ギュリ速報を作ったんだが、AIの愚痴まで拾うことになった</span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4702" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-18</span><span class="t">AIエージェントアプリを作成</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4664" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-10</span><span class="t">雑記</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4653" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-04</span><span class="t">Claudeすごい</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4642" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-04</span><span class="t">AIゲーム制作１</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4607" target="_blank" rel="noopener noreferrer"><span class="d">2026-10-28</span><span class="t">部活の会計を楽々にしちゃうアプリ！</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4578" target="_blank" rel="noopener noreferrer"><span class="d">2026-10-15</span><span class="t">How to win with Splatoon?</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4515" target="_blank" rel="noopener noreferrer"><span class="d">2026-10-06</span><span class="t">ゲーム制作記（１）</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4493" target="_blank" rel="noopener noreferrer"><span class="d">2026-09-29</span><span class="t">俺はどうやったら単位獲得できるのか（雑記）</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4472" target="_blank" rel="noopener noreferrer"><span class="d">2026-09-22</span><span class="t">こんにちは</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4435" target="_blank" rel="noopener noreferrer"><span class="d">2026-07-28</span><span class="t">ゼミ前期終了</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4425" target="_blank" rel="noopener noreferrer"><span class="d">2026-07-09</span><span class="t">這った跡が壁になるエアホッケー作った</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4336" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-23</span><span class="t">完成</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4299" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-22</span><span class="t">パワプロ10の橘みずきが可愛いって話</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4230" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-17</span><span class="t">AI博覧会から一夜明けて</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4218" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-09</span><span class="t">就活の強い味方見つけた</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4205" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-09</span><span class="t">全能のAIに3Dゲーム制作を丸投げしたら、中身が「使徒」だった件</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4197" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-07</span><span class="t">朝活2</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4170" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-04</span><span class="t">朝活</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4181" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-04</span><span class="t">勝手に戦え！AI　vs　AI</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4173" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-04</span><span class="t">パズルゲーム制作第一号</span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4176" target="_blank" rel="noopener noreferrer"><span class="d">2026-06-04</span><span class="t">Summer Engineとかいうやつ</span><span class="s i">Idea Markets</span></a>
+    </div>
+  </main>
+</body>
+</html>
