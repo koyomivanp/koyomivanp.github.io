@@ -418,8 +418,8 @@ const VAL_K=.60;
 const VAL_K_NAGOYA=.60; // 名古屋だけの点数倍率（2026-12-23 Claude Code判断：理論値を従来水準に戻すなら.51＝.60×.85。ただし実プレイ5〜10回で点が伸びると確認してから下げる。確認前は.60据え置き） // 建物の点数の倍率（2026-12-23再調整：基礎価値を少し下げ、連鎖・フィーバー側を強めて、めっちゃすごいプレイ約5000億・理論値約8000億）
 const THEORY_MAX=8000,STRIKE_BONUS=400,SPARE_BONUS=200,TANK_AWARD=20,MUL_MAX=3.3,FEVER_MUL=1.6;
 const BLAST_IN=14,BLAST_CH=22,BLAST_R=29;
-function blast(px,py,pz,src){src=src||0;sfx('boom');if(!REDUCED)shake=Math.min(1.8,shake+.6);
- const hard=hardStage(),bIn=hard?8:BLAST_IN,bCh=hard?13:BLAST_CH,bR=hard?24:BLAST_R,imp=hard?.45:1;
+function blast(px,py,pz,src,scale){src=src||0;scale=scale||1;sfx('boom');if(!REDUCED)shake=Math.min(1.8,shake+.6);
+ const hard=hardStage(),bIn=(hard?8:BLAST_IN)*scale,bCh=(hard?13:BLAST_CH)*scale,bR=(hard?24:BLAST_R)*scale,imp=hard?.45:1;
  for(const b of buildings){if(b.destroyed)continue;const dx=b.body.position.x-px,dz=b.body.position.z-pz,dist=Math.hypot(dx,dz);
   if(dist<bR){const f=(1-dist/bR);b.body.wakeUp();b.body.applyImpulse(new CANNON.Vec3(dx/(dist||1)*f*b.body.mass*26*imp,f*b.body.mass*18*imp,dz/(dist||1)*f*b.body.mass*26*imp),new CANNON.Vec3(0,b.h*.4,0));b.chain=Math.max(b.chain,1)}
   if(dist<bIn||(b.volatile&&dist<bCh))b.chain=Math.max(b.chain,src+1);
@@ -589,7 +589,7 @@ function tick(dt){
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
- if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()} // 爆弾は爆発で消費される
+ if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()} // 爆弾は爆発で消費される
  if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const gate=hardStage()?Math.pow(Math.max(0,Math.min(1,(sp-18)/42)),1.5):1;if(gate<=0)continue;const k=Math.min(sp,90)*.05*gate*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
  // 同期
  for(const b of buildings){if(b.beacon&&!b.destroyed)b.beacon.material.opacity=.2+.14*Math.sin(settleT*5);if(!b.broken||b.noSplit){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion); // noSplitは壊れた後もGLBをボディに同期し続ける
