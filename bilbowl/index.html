@@ -411,7 +411,7 @@ function goldenPin(){const cand=buildings.filter(b=>!b.noSplit&&b.h>10&&b.value>
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.1,2.2,34,12,1,true),new THREE.MeshBasicMaterial({color:0xffd400,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));beacon.position.y=b.h/2+15;b.meshes[0].add(beacon);b.beacon=beacon}
 // ---------- 爆発 ----------
 const fx=[];let shake=0;const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;const puffGeo=new THREE.SphereGeometry(1,10,8),boomGeo=new THREE.SphereGeometry(1,20,14);const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
-const pendingBooms=[],pendingPush=[];let pendingBomb=null; // 爆弾の爆発は物理ステップ外で処理する（collide中のblast回避）let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
+const pendingBooms=[],pendingPush=[];let pendingBomb=null;let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
 const VAL_K=.60;
