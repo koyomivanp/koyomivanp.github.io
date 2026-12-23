@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd4ff;font-family:'M
 canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh;z-index:0}
 #hud{z-index:2;position:fixed;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 2px 0 #0006;font-weight:bold;pointer-events:none}
 #money{font-family:'Dela Gothic One',sans-serif;font-size:28px;letter-spacing:.02em;transition:transform .08s;transform-origin:left center}
-#money.pop{transform:scale(1.35)}
+#money.pop{transform:scale(1.35)}#money{color:#fff;text-shadow:0 2px 0 #0008}#money.hot{color:#ffd400}#delta{transform-origin:left center;transition:opacity .4s,transform .12s}
 #sub{font-size:15px;text-align:right;line-height:1.5}
 #hint{z-index:2;position:fixed;left:0;right:0;bottom:70px;text-align:center;color:#fff;font-size:54px;font-weight:bold;text-shadow:0 3px 0 #0007;pointer-events:none;transition:opacity .5s}#swipeArrow{display:inline-block;animation:swipeUp 1.1s ease-in-out infinite}@keyframes swipeUp{0%{transform:translateY(26px);opacity:0}35%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
 .pop{z-index:4;position:fixed;font-weight:900;color:#ffe14a;text-shadow:0 2px 0 #b23,0 0 8px #0008;pointer-events:none;white-space:nowrap;animation:up 1.2s ease-out forwards}
@@ -177,7 +177,7 @@ let theme=THEMES[0];
 const hardStage=()=>theme.id==='kouji'; // 工事現場だけ：めっちゃ固く、速いスワイプでないと倒れない（2026-12-23）
 function pickTheme(forceId){const q=new URLSearchParams(location.search).get('theme');
  theme=THEMES.find(t=>t.id===(forceId||q))||THEMES.find(t=>t.id==='nagoya');
- scene.background.set(theme.sky);scene.fog.color.set(theme.sky);groundMat.color.set(theme.ground);
+ scene.background.set(theme.sky);scene.fog.color.set(theme.sky);groundMat.color.set(theme.ground);if(window.__skyUpdate)__skyUpdate(theme);
  hemi.intensity=theme.hemi;sun.intensity=theme.sun;seedPal=theme.pal;
  }
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.5,400);
@@ -197,9 +197,22 @@ world.addContactMaterial(cmGB);world.addContactMaterial(cmBB);world.addContactMa
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mGround,{friction:.005,restitution:.25}));
 const safeRemoveBody=b=>{if(b&&world.bodies.includes(b))world.removeBody(b)}; // 二重removeは無関係なボディを消しうるので必ず存在確認
 const gBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:mGround});gBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(gBody);
-const groundMat=new THREE.MeshStandardMaterial({color:0x7ccf7a});const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-// 道路（見た目だけ）
-for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(270,3),new THREE.MeshStandardMaterial({color:0x666a73}));r.rotation.x=-Math.PI/2;r.position.set(0,.02,-8-i*12);scene.add(r)}
+// 空: 上ほど濃いグラデーション球（テーマ色から自動生成）＋流れる雲スプライト10枚。どちらも軽量
+const skyUni={top:{value:new THREE.Color(0x6db9f2)},bot:{value:new THREE.Color(0xd8f0ff)}};
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(320,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyUni,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vP;void main(){float h=clamp(normalize(vP).y*1.6+.25,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.8)),1.);}'}));
+skyDome.renderOrder=-1;scene.add(skyDome);
+const cloudCv=document.createElement('canvas');cloudCv.width=256;cloudCv.height=128;{const g=cloudCv.getContext('2d');for(const [x,y,r] of [[70,80,42],[120,62,52],[175,78,44],[100,88,38],[150,90,40]]){const gr=g.createRadialGradient(x,y,4,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
+const cloudTex=new THREE.CanvasTexture(cloudCv);const clouds=[];
+for(let i=0;i<10;i++){const m=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.75,depthWrite:false,fog:false});const sp=new THREE.Sprite(m);sp.position.set(-220+Math.random()*440,62+Math.random()*55,-260+Math.random()*240);const w=70+Math.random()*80;sp.scale.set(w,w*.42,1);scene.add(sp);clouds.push(sp)}
+window.__skyUpdate=t=>{const c=new THREE.Color(t.sky);skyUni.top.value.copy(c).multiplyScalar(t.id==='yoru'?.55:.78);skyUni.bot.value.copy(c).lerp(new THREE.Color(0xffffff),t.id==='yoru'?.12:.55);for(const sp of clouds)sp.material.opacity=t.id==='yoru'?.18:t.id==='onsen'?.55:.75};
+// 地面: コンクリート/土のノイズ＋区画線のコード生成テクスチャ（テーマ色で色付け）
+function groundTexture(){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle='#e8e8e8';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){const v=205+Math.random()*45|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.random()*256,Math.random()*256,2,2)}g.strokeStyle='rgba(120,120,120,.35)';g.lineWidth=3;g.strokeRect(0,0,256,256);g.strokeStyle='rgba(120,120,120,.16)';g.lineWidth=1;g.beginPath();g.moveTo(128,0);g.lineTo(128,256);g.moveTo(0,128);g.lineTo(256,128);g.stroke();const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(48,48);t.anisotropy=4;t.colorSpace=THREE.SRGBColorSpace;return t}
+const groundMat=new THREE.MeshStandardMaterial({color:0x7ccf7a,map:groundTexture()});const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// 道路（見た目だけ）: アスファルト＋中央の破線＋縁石ラインの共有テクスチャ
+function roadTexture(){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const g=cv.getContext('2d');g.fillStyle='#565b63';g.fillRect(0,0,256,64);for(let i=0;i<900;i++){const v=70+Math.random()*40|0;g.fillStyle=`rgb(${v},${v+3},${v+8})`;g.fillRect(Math.random()*256,Math.random()*64,2,2)}g.fillStyle='rgba(255,255,255,.85)';g.fillRect(0,3,256,3);g.fillRect(0,58,256,3);g.fillStyle='#f7d54d';g.fillRect(18,30,86,4);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,1);t.anisotropy=4;t.colorSpace=THREE.SRGBColorSpace;return t}
+const roadMat=new THREE.MeshStandardMaterial({map:roadTexture()});
+for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(270,4.4),roadMat);r.rotation.x=-Math.PI/2;r.position.set(0,.02,-8-i*12);r.receiveShadow=true;scene.add(r)}
+for(const x of[-52,0,52]){const r=new THREE.Mesh(new THREE.PlaneGeometry(4.4,190),roadMat);r.rotation.x=-Math.PI/2;r.rotation.z=Math.PI/2;r.position.set(x,.015,-78);r.receiveShadow=true;scene.add(r)}
 
 // ---------- 音 ----------
 let ac=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
@@ -470,7 +483,7 @@ let money=0,throwNo=0,lastAwardAt=0,moneyAtThrowStart=0,chainFocus=null,chainFoc
 function fmt(v){return v>=10?v.toFixed(1)+'億円':v.toFixed(1)+'億円'}
 const deltaEl=document.getElementById('delta');let shown=0,deltaSum=0,deltaT=null,deltaDirty=false,deltaTick=0;
 // 合計は滑らかにカウントアップ。連鎖の間の加算は「+○○億」1行にまとめて増やし、止まって約1秒で消す
-function moneyStep(dt){if(shown!==money){shown+=(money-shown)*Math.min(1,dt*7);if(Math.abs(money-shown)<.05)shown=money;moneyEl.textContent=fmt(shown)}
+function moneyStep(dt){if(shown!==money){const gap=money-shown;shown+=gap*Math.min(1,dt*(gap>300?11:7));if(Math.abs(money-shown)<.05)shown=money;moneyEl.textContent=fmt(shown);moneyEl.classList.toggle('hot',gap>60)}else moneyEl.classList.remove('hot')
  deltaTick-=dt;if(deltaDirty&&deltaTick<=0){deltaDirty=false;deltaTick=.08;deltaEl.textContent='+'+deltaSum.toFixed(1)+'億'}}
 // 倍率：10連鎖まで×3.5（1連鎖ごとに+0.25）、それ以降は1連鎖ごとに+CHAIN_EXTRA（上限なし）
 function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;lastAwardAt=performance.now();
@@ -486,8 +499,8 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
    el.textContent=(label&&label!=='建物'?label+' ':'')+'+'+add.toFixed(1)+'億';
    el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';
    el.style.fontSize=(add>=100?30:add>=50?24:19)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1250)}}if(label==='金ピンビル'){fxSprite('fx_sparkle.png',x,y,z,36,.9);if(navigator.vibrate)navigator.vibrate([80,40,120])}
- deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
- clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
+ deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.transform='scale('+(chain>=5?1.45:chain>=3?1.25:1)+')';if(chain>=3&&!REDUCED){moneyEl.classList.add('pop');setTimeout(()=>moneyEl.classList.remove('pop'),110)}deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
+ clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;deltaEl.style.transform='scale(1)';setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
 function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length}
 
 // ---------- 球 ----------
@@ -506,7 +519,7 @@ function newBall(){if(ball){safeRemoveBody(ball);scene.remove(ballMesh)}
 
 
 // ---------- 俯瞰（投げる前に街の配置を確かめる） ----------
-let guide=null;function makeGuide(){const pts=[];for(let i=0;i<14;i++)pts.push(new THREE.Vector3(0,1.2,22-i*4));guide=new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({color:0xffffff,size:1.6,transparent:true,opacity:.85}));scene.add(guide)}makeGuide();
+let guide=null;const guideDots=[];function makeGuide(){guide=new THREE.Group();const geo=new THREE.SphereGeometry(.55,10,8);for(let i=0;i<14;i++){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:i%2?0xffffff:0xffd34e,transparent:true,opacity:.9-i*.045}));m.position.set(0,1.2,22-i*4);m.scale.setScalar(1-i*.035);guide.add(m);guideDots.push(m)}const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,28),new THREE.MeshBasicMaterial({color:0xffd34e,transparent:true,opacity:.75,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.12,-30);guide.add(ring);guide.userData.ring=ring;scene.add(guide)}makeGuide();
 let topView=false,aimX=0;const topBtn=document.getElementById('topBtn');
 function setTop(v){topView=v&&state==='aim';topBtn.classList.toggle('on',topView);document.getElementById('hint').style.opacity=state==='aim'?1:0;scene.fog.far=topView?2000:170;scene.fog.near=topView?1500:70}
 topBtn.onclick=()=>{audio();setTop(!topView)};
@@ -621,7 +634,7 @@ function fpsWatch(dt){if(liteDone||state==='aim')return;fpsAcc+=dt;fpsN++;fpsT+=
  fpsAcc=0;fpsN=0;fpsT=0}}
 function step(){let dt=Math.min(.033,clock.getDelta());if(hitStop>0){hitStop-=dt;dt*=.12}tick(dt);cam(dt);renderer.render(scene,camera);fpsWatch(dt)}
 function tick(dt){
- settleT+=dt;
+ settleT+=dt;for(const sp of clouds){sp.position.x+=dt*1.1;if(sp.position.x>260)sp.position.x=-260}if(guide&&guide.visible){const pu=1+Math.sin(settleT*6)*.14;guideDots.forEach((m,i)=>m.scale.setScalar((1-i*.035)*pu));if(guide.userData.ring)guide.userData.ring.scale.setScalar(1+Math.sin(settleT*6)*.1)}
  moneyStep(dt);
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
@@ -639,7 +652,7 @@ function tick(dt){
  for(const t of tanks){if(!t.exploded){t.mesh.position.copy(t.body.position);t.mesh.quaternion.copy(t.body.quaternion)}}
  ballMesh.position.copy(ball.position);ballMesh.quaternion.copy(ball.quaternion);
  if(state==='fly'){trailPts.push(ball.position.x,ball.position.y,ball.position.z);if(trailPts.length>180)trailPts.splice(0,3);
-  if(!trail){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(180),3));trail=new THREE.Line(geo,new THREE.LineBasicMaterial({color:ballType==='bomb'?0xff8c1a:ballType==='iron'?0xcfd8e3:0xffffff,transparent:true,opacity:.8}));trail.frustumCulled=false;scene.add(trail)}
+  if(!trail){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(180),3));const tc=ballType==='bomb'?0xff8c1a:ballType==='iron'?0xcfd8e3:0xffffff;trail=new THREE.Line(geo,new THREE.LineBasicMaterial({color:tc,transparent:true,opacity:.8}));trail.frustumCulled=false;const tp=new THREE.Points(geo,new THREE.PointsMaterial({color:tc,size:1.15,transparent:true,opacity:.75}));tp.frustumCulled=false;trail.add(tp);scene.add(trail)}
   const attr=trail.geometry.getAttribute('position');attr.array.set(trailPts);attr.needsUpdate=true;trail.geometry.setDrawRange(0,trailPts.length/3)}
  if(state==='fly'&&ballType==='bomb'&&bombArmed&&Math.random()<.5)puff(ball.position,1.2,0xffa726);
  if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-170||Math.abs(ball.position.x)>130||ball.position.y<-5))||wall>8){
