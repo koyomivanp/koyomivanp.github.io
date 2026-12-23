@@ -128,6 +128,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
  #rkList{width:100%;min-width:0;box-sizing:border-box;background:#ffffff1f;border-radius:16px;padding:8px}
  #rkList::before{content:'🏆 ランキング';display:block;font-weight:900;font-size:18px;padding:4px 10px 6px;color:#ffe14a}
 }
+#ballSel{background:#ffffffcc;border-radius:20px;padding:5px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0003}#ballSel button{background:transparent;box-shadow:none}#ballSel button.on{background:#ffd34e;box-shadow:0 2px 0 #0003}button:focus-visible{outline:3px solid #2a6fd8;outline-offset:2px}
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ…</div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
@@ -203,11 +204,16 @@ function tone(f,dur,vol,type,f2){if(!ac)return;const o=ac.createOscillator(),g=a
 const SFX={
  collapse:{file:'se_collapse.mp3',gap:900,vol:v=>Math.min(.8,.3+v*.03)}, // 建物が壊れる・衝突（v=衝突の強さ）
  boom:{file:'se_boom.mp3',gap:250,vol:()=>.9}, // ガスタンク等の大爆発
- coin:{file:null,gap:0,vol:()=>.5} // 得点（今は無音。k=連鎖数で音程を変える想定）
+ coin:{file:null,gap:90,vol:()=>.5} // 得点（今は無音。k=連鎖数で音程を変える想定）
 };
 const seCache={},seLast={};
 let muted=false;try{muted=localStorage.getItem('bb_mute')==='1'}catch(e){}
-function sfx(name,p){if(muted)return;const d=SFX[name];if(!d||!d.file)return;if(name==='boom'&&navigator.vibrate)navigator.vibrate(60);const n=performance.now();if(n-(seLast[name]||0)<d.gap)return;seLast[name]=n;try{const vf=(name==='collapse'&&Math.random()<.35)?'se_collapse2.wav':(name==='boom'&&Math.random()<.35)?'se_boom2.wav':d.file;const a=seCache[vf]||(seCache[vf]=new Audio('assets/'+vf));const c=a.cloneNode();c.volume=d.vol(p);const q=c.play();if(q)q.catch(()=>{})}catch(e){}}
+function synthLayer(name,p){if(!ac||muted)return;const r=.92+Math.random()*.16; // レイヤリング: アタック/ボディ/サブを10〜40msずらす。ピッチ微ランダムでマシンガン効果回避
+ if(name==='collapse'){noise(.35,900*r,.10);setTimeout(()=>tone(72*r,.32,.16,'sine',44*r),24)}
+ else if(name==='boom'){noise(.5,1400*r,.12,'bandpass');setTimeout(()=>tone(96*r,.7,.28,'sine',36*r),18);setTimeout(()=>noise(.8,320,.14),40)}
+ else if(name==='coin'){const k=Math.min(8,p||0),f=660*Math.pow(1.059,k);tone(f,.16,.10,'triangle');setTimeout(()=>tone(f*1.5,.2,.09,'triangle'),55)}
+ else if(name==='throw'){noise(.32,1800,.07,'bandpass')}}
+function sfx(name,p){if(muted)return;const d=SFX[name];if(!d)return;if(name==='coin'){synthLayer(name,p);return}if(!d.file)return;synthLayer(name,p);if(name==='boom'&&navigator.vibrate)navigator.vibrate(60);const n=performance.now();if(n-(seLast[name]||0)<d.gap)return;seLast[name]=n;try{const vf=(name==='collapse'&&Math.random()<.35)?'se_collapse2.wav':(name==='boom'&&Math.random()<.35)?'se_boom2.wav':d.file;const a=seCache[vf]||(seCache[vf]=new Audio('assets/'+vf));const c=a.cloneNode();c.volume=d.vol(p);const q=c.play();if(q)q.catch(()=>{})}catch(e){}}
 
 // ---------- 街 ----------
 const MU=()=>Math.random();
@@ -257,7 +263,7 @@ function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color
  const hard=hardStage();const mass=w*h*d*.16*((lm&&lm.massK)||1)*(hard?7:1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:hard?1.1:.3,sleepTimeLimit:hard?.45:1,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
  const b={kind:'b',name:(lm&&lm.name)||null,x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,noSplit:!!(lm&&lm.glb),destroyed:false,chain:0,value:((lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10)*(hard?1.45:1),tiltTh:hard?Math.min(62,((lm&&lm.tiltTh)||40)+18):((lm&&lm.tiltTh)||40),dispTh:hard?Math.max(14,((lm&&lm.dispTh)||9)*1.8):((lm&&lm.dispTh)||9),hardK:hard?7:1,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?7:3))){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
-  const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sfx('collapse',v)}if(v>15&&performance.now()-lastImpactFx>160){lastImpactFx=performance.now();fxSprite('fx_impact.png',b.body.position.x,b.body.position.y+b.h*.25,b.body.position.z,Math.min(34,12+v*.7),.5)}});
+  const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sfx('collapse',v)}if(v>15&&performance.now()-lastImpactFx>160){lastImpactFx=performance.now();fxSprite('fx_impact.png',b.body.position.x,b.body.position.y+b.h*.25,b.body.position.z,Math.min(34,12+v*.7),.5);if(v>24)fxSprite('fx_crack.png',b.body.position.x,2,b.body.position.z,26,.8)}});
  buildings.push(b);if(lm&&lm.glb)dressLandmark(b,lm.glb);return b}
 let lastCrash=0,lastImpactFx=0;
 function isDown(b){return b.broken||b.destroyed||tilt(b.body)>(hardStage()?42:25)*Math.PI/180}
@@ -431,7 +437,7 @@ function blast(px,py,pz,src,scale){src=src||0;scale=scale||1;sfx('boom');if(!RED
   if(b.breakAt===undefined&&(dist<bIn||(b.volatile&&dist<bCh))){b.breakAt=settleT+.1+dist*.012+MU()*.12}}
  for(const o of tanks){if(!o.exploded&&Math.hypot(o.body.position.x-px,o.body.position.z-pz)<bCh&&!pendingBooms.includes(o)){o.chain=Math.max(o.chain||0,src+1);setTimeout(()=>{if(!o.exploded&&!pendingBooms.includes(o))pendingBooms.push(o)},150+MU()*220)}}
  const s=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:0xffa726,transparent:true,opacity:.9}));s.position.set(px,py+2,pz);scene.add(s);fx.push({m:s,t:0,kind:'boom'});
- fxSprite('fx_explosion.png',px,py+4,pz,26);fxSprite('fx_shockwave.png',px,py+2,pz,34);
+ fxSprite('fx_explosion.png',px,py+4,pz,26);fxSprite('fx_shockwave.png',px,py+2,pz,34);fxSprite('fx_ring.png',px,py+1,pz,44*scale,.7);fxSprite('fx_crack.png',px,py+.5,pz,36*scale,.9);
  boomLight.position.copy(s.position);boomLight.intensity=8;fx.push({m:boomLight,t:0,kind:'light',keep:true})}
 const fxTexCache={};
 function fxSprite(file,x,y,z,size,dur){if(REDUCED&&file!=='fx_dust.png')return;const cap=(typeof liteStage!=='undefined'&&liteStage>0)?8:24;if(fx.filter(f=>f.kind==='sprite').length>=cap)return;let tex=fxTexCache[file];if(!tex){tex=new THREE.TextureLoader().load('assets/'+file);tex.colorSpace=THREE.SRGBColorSpace;fxTexCache[file]=tex}
@@ -505,7 +511,7 @@ function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts
  let curve=0;if(pts.length>8){const p0=pts[0],pm=pts[Math.floor(pts.length/2)],p1=pts[pts.length-1];const a1=Math.atan2(pm.x-p0.x,-(pm.y-p0.y)),a2=Math.atan2(p1.x-pm.x,-(p1.y-pm.y));curve=Math.max(-1,Math.min(1,(a2-a1)*1.6))}
  if(typeof curveOv==='number')curve=curveOv;
  const v=power*72;const dir=new CANNON.Vec3(Math.sin(yaw),.04,-Math.cos(yaw));ball.wakeUp();ball.velocity.set(dir.x*v,dir.y*v,dir.z*v);spinAcc=curve*.45;spinT=1.6;
- for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=hardStage()?.18:.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;moneyAtThrowStart=money;if(guide)guide.visible=false;document.getElementById('ballSel').style.display='none';document.getElementById('power').style.opacity=0;document.getElementById('hint').style.opacity=0;document.getElementById('tut').textContent='';try{localStorage.setItem('bb_tut','1')}catch(e){}audio();updSub()}
+ for(const b of buildings){b.pushed=false;if(!b.destroyed){b.chain=0;b.chainSet=false;b.from=null}}state='fly';flightT=0;launchAt=performance.now();ball.linearDamping=hardStage()?.18:.02;lookT.set(0,5-6*PK,-20-24*PK);throwNo++;moneyAtThrowStart=money;if(guide)guide.visible=false;document.getElementById('ballSel').style.display='none';document.getElementById('power').style.opacity=0;document.getElementById('hint').style.opacity=0;document.getElementById('tut').textContent='';try{localStorage.setItem('bb_tut','1')}catch(e){}audio();synthLayer('throw');updSub()}
 
 
 addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
