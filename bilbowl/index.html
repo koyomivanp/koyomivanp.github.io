@@ -128,9 +128,13 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
  #rkList{width:100%;min-width:0;box-sizing:border-box;background:#ffffff1f;border-radius:16px;padding:8px}
  #rkList::before{content:'🏆 ランキング';display:block;font-weight:900;font-size:18px;padding:4px 10px 6px;color:#ffe14a}
 }
+#loadDots{display:inline-block;width:1.2em;text-align:left;animation:loadDots 1.2s steps(4) infinite;overflow:hidden;vertical-align:bottom}@keyframes loadDots{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#loadBar{width:min(46vw,220px);height:6px;margin:12px auto 0;border-radius:99px;background:#ffffff55;overflow:hidden}#loadBar i{display:block;height:100%;width:38%;border-radius:99px;background:#ffd34e;animation:loadSlide 1.15s ease-in-out infinite alternate}@keyframes loadSlide{from{transform:translateX(-55%)}to{transform:translateX(215%)}}
+@media (prefers-reduced-motion:reduce){#loadDots,#loadBar i{animation:none}}
+#rkList li span:first-child,#breakdown div span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rkList li span:last-child,#breakdown div b{flex:0 0 auto;white-space:nowrap}#resSub{max-width:min(92vw,560px)}
 #ballSel{background:#ffffffcc;border-radius:20px;padding:5px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0003}#ballSel button{background:transparent;box-shadow:none}#ballSel button.on{background:#ffd34e;box-shadow:0 2px 0 #0003}button:focus-visible{outline:3px solid #2a6fd8;outline-offset:2px}
 </style></head><body>
-<div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ…</div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
+<div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ<span id="loadDots">…</span><div id="loadBar"><i></i></div></div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
 <div id="prog" style="position:fixed;left:0;top:0;height:6px;width:0%;background:linear-gradient(90deg,#ffe14a,#ff3b30);z-index:7;transition:width .3s"></div><div id="delta"></div><div id="power"><div id="powerFill"></div></div><div id="big"></div><div id="combo"></div><div id="tut"></div><div id="ballSel"><button data-ball="normal" class="on">通常球</button><button data-ball="iron">鉄球</button><button data-ball="bomb">爆弾</button></div><button id="topBtn" aria-label="俯瞰表示の切り替え">俯瞰</button><button id="muteBtn" style="position:fixed;right:14px;top:152px;z-index:6;width:52px;height:52px;border:0;border-radius:50%;background:#ffffffd9;font-size:20px;box-shadow:0 2px 0 #0004">🔊</button>
 <button id="themeBtn" style="position:fixed;left:14px;top:92px;z-index:6;border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:bold;background:#ffffffd9;color:#234;box-shadow:0 2px 0 #0004">街を変える</button>
@@ -191,6 +195,7 @@ const cmBB=new CANNON.ContactMaterial(mBld,mBld,{friction:.45,restitution:.05});
 const cmBallB=new CANNON.ContactMaterial(mBall,mBld,{friction:.2,restitution:.15});
 world.addContactMaterial(cmGB);world.addContactMaterial(cmBB);world.addContactMaterial(cmBallB);
 world.addContactMaterial(new CANNON.ContactMaterial(mBall,mGround,{friction:.005,restitution:.25}));
+const safeRemoveBody=b=>{if(b&&world.bodies.includes(b))world.removeBody(b)}; // 二重removeは無関係なボディを消しうるので必ず存在確認
 const gBody=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:mGround});gBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(gBody);
 const groundMat=new THREE.MeshStandardMaterial({color:0x7ccf7a});const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // 道路（見た目だけ）
@@ -233,7 +238,7 @@ function loadGLB(n,prio){if(glbCache[n]){const q=glbQueue.find(j=>j.n===n);if(q&
 // noSplitは壊れた後も一体なので、GLBの読み込みが遅れても後から着せられる。読み込み失敗時は素の箱が残る
 function dressLandmark(b,name){if(navigator.connection&&navigator.connection.saveData)return;const prio=Math.hypot(b.x0,b.z0+55)-Math.min(45,b.h);loadGLB(name,prio).then(src=>{if(!src||(b.broken&&!b.noSplit)||!buildings.includes(b))return;const m=src.clone(true),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
  let s=b.h/sz.y;const fp=Math.max(sz.x,sz.z)*s,lim=Math.max(b.w,b.d)*1.8;if(fp>lim)s*=lim/fp;m.scale.setScalar(s);m.position.set(-c.x*s,-b.h/2-bb.min.y*s,-c.z*s);
- const tint=GLB_TINT[name];m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(tint&&o.material&&!o.material.map){o.material=o.material.clone();o.material.color.set(tint.c);o.material.metalness=tint.metal;o.material.roughness=tint.rough}}});const box=b.meshes[0];box.material.forEach(x=>x.visible=false);box.add(m)})}
+ const tint=GLB_TINT[name];m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(tint&&o.material&&!o.material.map){o.material=o.material.clone();o.material.color.set(tint.c);o.material.metalness=tint.metal;o.material.roughness=tint.rough}}});const box=b.meshes[0];box.castShadow=false;box.material.forEach(x=>x.visible=false);box.add(m)})}
 const GT={g:'tower',w:8,d:8,h:34,massK:.3},GL={g:'lighthouse',w:6,d:6,h:30,massK:.62}; // モデルの底が広いので箱を太く低くし、重さで体積を揃える
 const LMGLB={machi:{1:GT},minato:{0:GL,1:GT},yoru:{1:GT},onsen:{1:GT},yuki:{0:GL},kouji:{1:GT},nagoya:{1:GT}};
 function facade(w,h,color){{const it=imgFacade(w,h);if(it)return it}const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);
@@ -261,7 +266,7 @@ function brickTex(){const c=document.createElement('canvas');c.width=256;c.heigh
 const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:150},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:250},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:120}];
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
  const hard=hardStage();const mass=w*h*d*.16*((lm&&lm.massK)||1)*(hard?7:1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:hard?1.1:.3,sleepTimeLimit:hard?.45:1,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
- const b={kind:'b',name:(lm&&lm.name)||null,x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,noSplit:!!(lm&&lm.glb),destroyed:false,chain:0,value:((lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10)*(hard?1.45:1),tiltTh:hard?Math.min(62,((lm&&lm.tiltTh)||40)+18):((lm&&lm.tiltTh)||40),dispTh:hard?Math.max(14,((lm&&lm.dispTh)||9)*1.8):((lm&&lm.dispTh)||9),hardK:hard?7:1,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
+ const b={kind:'b',name:(lm&&lm.name)||null,x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,noSplit:!!(lm&&(lm.glb||lm.noSplit)),destroyed:false,chain:0,value:((lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10)*(hard?1.45:1),tiltTh:hard?Math.min(62,((lm&&lm.tiltTh)||40)+18):((lm&&lm.tiltTh)||40),dispTh:hard?Math.max(14,((lm&&lm.dispTh)||9)*1.8):((lm&&lm.dispTh)||9),hardK:hard?7:1,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?7:3))){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sfx('collapse',v)}if(v>15&&performance.now()-lastImpactFx>160){lastImpactFx=performance.now();fxSprite('fx_impact.png',b.body.position.x,b.body.position.y+b.h*.25,b.body.position.z,Math.min(34,12+v*.7),.5);if(v>24)fxSprite('fx_crack.png',b.body.position.x,2,b.body.position.z,26,.8)}});
  buildings.push(b);if(lm&&lm.glb)dressLandmark(b,lm.glb);return b}
@@ -304,6 +309,22 @@ function makeTankMesh(){const A=tankAssets(),grp=new THREE.Group();
  const pipe=new THREE.Mesh(A.geo.pipe,A.mat.metal);pipe.position.set(2.95,-.9,0);grp.add(pipe);
  const elbow=new THREE.Mesh(A.geo.elbow,A.mat.red);elbow.position.set(2.95,.82,0);grp.add(elbow);
  return grp}
+
+// 街の小物の見た目（共有ジオメトリ/マテリアルで軽量。物理・点数は従来の小さい箱のまま）
+let PROP_ASSETS=null;
+function propAssets(){if(PROP_ASSETS)return PROP_ASSETS;
+ const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+ PROP_ASSETS={geo:{trunk:new THREE.CylinderGeometry(.16,.22,1,6),leaf:new THREE.IcosahedronGeometry(1,0),pole:new THREE.CylinderGeometry(.09,.09,1,6),lamp:new THREE.SphereGeometry(.22,8,6),panel:new THREE.BoxGeometry(1,1,.12),roof:new THREE.BoxGeometry(1,.1,1),bench:new THREE.BoxGeometry(1,.12,.35),cone:new THREE.ConeGeometry(.55,1,10),stripe:new THREE.CylinderGeometry(.34,.42,.22,10)},
+ mat:{trunk:M(0x7a5230),leaf:M(0x2e9e5b),leaf2:M(0x57b86a),pole:M(0x3c4652),red:M(0xe53935),yellow:M(0xffc400),green:M(0x2ecc71),sign:M(0xffc46b),signFace:M(0xfff6d8),bus:M(0x5fb7e8),glass:new THREE.MeshStandardMaterial({color:0xbfe8ff,roughness:.25,metalness:.1,transparent:true,opacity:.72}),cone:M(0xe8761c),white:M(0xffffff)}};
+ return PROP_ASSETS}
+function dressProp(b,kind){const A=propAssets(),g=new THREE.Group();g.position.y=-b.h/2;
+ const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.userData.shared=true;g.add(m);return m};
+ if(kind==='街路樹'){add(A.geo.trunk,A.mat.trunk,0,1.5,0,1,3,1);add(A.geo.leaf,A.mat.leaf,0,3.9,0,1.25,1.35,1.25);add(A.geo.leaf,A.mat.leaf2,.55,3.25,.25,.8,.85,.8)}
+ else if(kind==='信号'){add(A.geo.pole,A.mat.pole,0,3,0,1,6,1);add(A.geo.panel,A.mat.pole,0,5.55,0,.62,1.55,1);add(A.geo.lamp,A.mat.red,0,6.02,.14);add(A.geo.lamp,A.mat.yellow,0,5.55,.14);add(A.geo.lamp,A.mat.green,0,5.08,.14)}
+ else if(kind==='看板'){add(A.geo.pole,A.mat.pole,-.75,1.5,0,1,3,1);add(A.geo.pole,A.mat.pole,.75,1.5,0,1,3,1);add(A.geo.panel,A.mat.sign,0,3.15,0,2.4,1.5,1);add(A.geo.panel,A.mat.signFace,0,3.15,.08,2.05,1.12,.4)}
+ else if(kind==='バス停'){add(A.geo.pole,A.mat.pole,-1.35,1.55,-.45,1,3.1,1);add(A.geo.pole,A.mat.pole,1.35,1.55,-.45,1,3.1,1);add(A.geo.roof,A.mat.bus,0,3.18,0,3.1,1,1.25);add(A.geo.panel,A.mat.glass,0,1.65,-.48,2.8,2.7,.35);add(A.geo.bench,A.mat.trunk,0,.72,-.15,2.5,1,1)}
+ else{add(A.geo.cone,A.mat.cone,0,.7,0,1,1.4,1);add(A.geo.stripe,A.mat.white,0,.72,0,1,1,1);add(A.geo.panel,A.mat.cone,0,.06,0,1.15,.12,1.15)}
+ const box=b.meshes[0];box.castShadow=false;box.material.forEach(x=>x.visible=false);box.add(g)}
 function addTank(x,z){const hard=hardStage();const body=new CANNON.Body({mass:hard?420:60,material:mBld,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});body.addShape(new CANNON.Cylinder(3,3,7,12));body.quaternion.setFromEuler(0,MU()*Math.PI*2,0);body.position.set(x,3.5,z);world.addBody(body);
  const grp=makeTankMesh();scene.add(grp);
  const tk={kind:'t',body,mesh:grp,exploded:false};tanks.push(tk);body.userData=tk;
@@ -315,8 +336,8 @@ function layout(forceTheme){
  cmBB.friction=hard?.95:.45;cmBB.restitution=hard?.02:.05;
  cmBallB.friction=hard?.06:.2;cmBallB.restitution=hard?.03:.15;
  settleT=0;
- for(const b of buildings){world.removeBody(b.body);if(b.beacon){b.beacon.geometry.dispose();b.beacon.material.dispose()}for(const m of b.meshes){scene.remove(m);m.geometry.dispose();(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})}for(const p of b.parts){world.removeBody(p.body);scene.remove(p.mesh);p.mesh.geometry.dispose();(Array.isArray(p.mesh.material)?p.mesh.material:[p.mesh.material]).forEach(x=>x.dispose())}}buildings.length=0;
- for(const t of tanks){if(!t.exploded){world.removeBody(t.body);scene.remove(t.mesh)}}tanks.length=0;pendingBooms.length=0;
+ for(const b of buildings){safeRemoveBody(b.body);if(b.beacon){b.beacon.geometry.dispose();b.beacon.material.dispose()}for(const m of b.meshes){scene.remove(m);m.traverse(o=>{if(o.isMesh&&!o.userData.shared){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})}})}for(const p of b.parts){safeRemoveBody(p.body);scene.remove(p.mesh);p.mesh.geometry.dispose();(Array.isArray(p.mesh.material)?p.mesh.material:[p.mesh.material]).forEach(x=>x.dispose())}}buildings.length=0;
+ for(const t of tanks){if(!t.exploded){safeRemoveBody(t.body);scene.remove(t.mesh)}}tanks.length=0;pendingBooms.length=0;
 
  if(theme.id==='nagoya'){const NAG=[[2, -82, 13, 9, 13], [0, -98, 9, 4, 13], [12, -87, 18, 14, 13], [-14, -86, 5, 5, 13], [12, -80, 7, 7, 13], [-13, -80, 5, 6, 13], [-15, -90, 7, 4, 13], [1, -106, 8, 4, 13], [-19, -80, 7, 8, 13], [18, -78, 7, 8, 13], [-14, -99, 6, 4, 13], [-25, -89, 4, 8, 13], [1, -115, 7, 11, 13], [23, -76, 7, 8, 13], [10, -62, 18, 18, 13], [-29, -81, 11, 7, 13], [-19, -71, 11, 5, 13], [-30, -89, 5, 8, 25], [-14, -108, 6, 4, 9], [-17, -64, 10, 11, 13], [-21, -102, 7, 7, 9], [29, -75, 7, 9, 13], [37, -80, 9, 12, 13], [-16, -113, 11, 11, 13], [2, -127, 9, 7, 6], [0, -132, 4, 5, 6], [-33, -70, 6, 4, 13], [22, -58, 7, 11, 13], [-32, -102, 5, 7, 16], [49, -86, 4, 5, 13], [-29, -63, 11, 11, 13], [5, -133, 6, 7, 13], [0, -139, 5, 7, 6], [56, -86, 4, 5, 13], [6, -138, 6, 5, 13], [35, -60, 17, 15, 32], [49, -96, 4, 6, 13], [53, -77, 12, 8, 13], [29, -120, 11, 6, 13], [49, -102, 4, 5, 13], [-29, -47, 16, 17, 13], [64, -82, 10, 6, 13], [66, -87, 11, 4, 13], [21, -133, 8, 11, 13], [27, -127, 7, 5, 13], [54, -100, 5, 11, 13], [-52, -104, 7, 10, 13], [2, -154, 6, 8, 16], [54, -67, 13, 17, 13], [63, -76, 6, 4, 13], [-59, -100, 8, 12, 13], [65, -95, 11, 5, 13], [59, -101, 4, 7, 13], [28, -133, 7, 7, 13], [32, -130, 5, 10, 13], [-17, -146, 12, 8, 13], [12, -18, 9, 16, 13], [69, -74, 4, 4, 13], [61, -66, 7, 11, 13], [57, -62, 4, 4, 13], [37, -128, 10, 9, 22], [49, -116, 4, 4, 13], [17, -21, 8, 17, 13], [65, -101, 10, 7, 13], [-76, -90, 6, 6, 13], [-70, -97, 16, 15, 13], [61, -107, 6, 4, 13], [52, -117, 4, 5, 13], [67, -64, 8, 11, 13], [56, -117, 4, 6, 13], [63, -110, 8, 4, 13], [-78, -95, 5, 6, 13], [58, -117, 4, 4, 13], [55, -122, 5, 9, 13], [68, -113, 5, 4, 13], [66, -117, 4, 4, 13], [62, -121, 6, 11, 13], [-60, -124, 4, 4, 13], [59, -125, 6, 7, 13], [65, -123, 4, 7, 13], [-56, -133, 7, 9, 13], [49, -140, 4, 5, 13], [69, -122, 6, 6, 13], [-63, -129, 11, 11, 13], [-72, -122, 7, 9, 13], [49, -146, 4, 6, 13], [54, -142, 4, 8, 13], [-55, -145, 9, 14, 13], [59, -141, 7, 18, 13], [65, -34, 10, 11, 13], [57, -24, 18, 18, 13], [-71, -135, 17, 17, 50], [-78, -129, 13, 12, 25], [68, -141, 7, 17, 13], [-64, -146, 10, 11, 41], [67, -152, 7, 4, 13], [77, -148, 5, 6, 13], [70, -158, 6, 8, 13]];
   NAG.forEach((b,i)=>{const vol=i%31===0;addBuilding(b[0],b[1],{w:b[2],d:b[3],h:b[4],tex:vol?hazardTex:undefined,color:vol?0xe8761c:undefined,volatile:vol,value:Math.round(b[2]*b[3]*b[4]*.012*10)/10,massK:1.2})});
@@ -369,7 +390,7 @@ function layout(forceTheme){
   // 街の小物：壊すと小銭（軽い物理・低価値）。道路沿いに点在
   const propKinds=[['街路樹',0x2e8b57,1.2,5],['信号',0x333333,.6,6],['看板',0xffc46b,2.4,4],['バス停',0x8fd3ff,3,3.2],['工事のコーン',0xe8761c,.8,1.4]];
   for(let i=0;i<36;i++){const k=propKinds[i%propKinds.length];const px=-78+(i*37)%156,pz=-24-((i*53)%118);
-    addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:3,massK:.25,tiltTh:18,dispTh:3})}
+    dressProp(addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:3,massK:.25,tiltTh:18,dispTh:3,noSplit:true}),k[0])}
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
   for(const b of buildings)b.value=Math.round(b.value*VAL_K_NAGOYA*100)/100;
   goldenPin();
@@ -442,7 +463,7 @@ function blast(px,py,pz,src,scale){src=src||0;scale=scale||1;sfx('boom');if(!RED
 const fxTexCache={};
 function fxSprite(file,x,y,z,size,dur){if(REDUCED&&file!=='fx_dust.png')return;const cap=(typeof liteStage!=='undefined'&&liteStage>0)?8:24;if(fx.filter(f=>f.kind==='sprite').length>=cap)return;let tex=fxTexCache[file];if(!tex){tex=new THREE.TextureLoader().load('assets/'+file);tex.colorSpace=THREE.SRGBColorSpace;fxTexCache[file]=tex}
  const t2=tex.clone();t2.needsUpdate=true;t2.repeat.set(1/8,1);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t2,transparent:true,depthWrite:false}));sp.position.set(x,y,z);sp.scale.set(size,size,1);scene.add(sp);fx.push({m:sp,t:0,kind:'sprite',tex:t2,dur:dur||.62})}
-function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;const p=tk.body.position;blast(p.x,p.y,p.z,tk.chain||0);world.removeBody(tk.body);scene.remove(tk.mesh);award(TANK_AWARD,'ガスタンク爆発',p.x,p.y+6,p.z,0)}
+function explode(tk){if(!tk||tk.exploded)return;tk.exploded=true;const p=tk.body.position;blast(p.x,p.y,p.z,tk.chain||0);safeRemoveBody(tk.body);scene.remove(tk.mesh);award(TANK_AWARD,'ガスタンク爆発',p.x,p.y+6,p.z,0)}
 
 // ---------- 被害額 ----------
 let money=0,throwNo=0,lastAwardAt=0,moneyAtThrowStart=0,chainFocus=null,chainFocusAt=0,lastHitStopAt=0;const breakdown=[];let maxChainSeen=0,comboN=0,comboLast=0;const comboEl=document.getElementById('combo');let comboT=null;const moneyEl=document.getElementById('money'),subEl=document.getElementById('sub'),bigEl=document.getElementById('big');
@@ -467,8 +488,7 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
    el.style.fontSize=(add>=100?30:add>=50?24:19)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1250)}}if(label==='金ピンビル'){fxSprite('fx_sparkle.png',x,y,z,36,.9);if(navigator.vibrate)navigator.vibrate([80,40,120])}
  deltaSum=Math.round((deltaSum+add)*10)/10;deltaDirty=true;deltaEl.style.opacity=1;deltaEl.style.color=chain>=3?'#ffd400':chain>0?'#ffe98a':'#fff';
  clearTimeout(deltaT);deltaT=setTimeout(()=>{deltaEl.style.opacity=0;setTimeout(()=>{if(deltaEl.style.opacity==='0')deltaSum=0},450)},1000);updSub()}
-function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const gb=buildings.find(b=>b.golden&&!b.destroyed);const best=+localStorage.getItem('bb_best')||0;
- const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length}
+function updSub(){const pr=document.getElementById('prog');if(pr&&buildings.length)pr.style.width=(buildings.filter(b=>b.destroyed).length/buildings.length*100)+'%';const tb=document.getElementById('themeBtn');if(tb)tb.style.display=(state==='aim'&&throwNo===0)?'block':'none';const n=buildings.filter(b=>b.destroyed).length;const curThrow=throwNo+(state==='aim'?1:0);subEl.innerHTML=theme.name+'　投 '+curThrow+' / '+(curThrow>2?3:2)+'<br>壊した '+n+' / '+buildings.length}
 
 // ---------- 球 ----------
 const lookT=new THREE.Vector3(0,5,-20);let trail=null,trailPts=[];let launchAt=0,ball=null,ballMesh=null,state='aim',flightT=0,spinAcc=0,spinT=0;
@@ -476,7 +496,7 @@ const BALL_R=5.5,START=new CANNON.Vec3(0,BALL_R,30);
 const BALL_TYPES={normal:{r:5.5,mass:7000,color:0x2a2f9e,label:'通常球',desc:'通常球：バランス型'},iron:{r:4.2,mass:14000,color:0x555c66,label:'鉄球',desc:'鉄球：重くてまっすぐ貫通！'},bomb:{r:5,mass:5000,color:0x222222,label:'爆弾',desc:'爆弾：当たった瞬間に大爆発！'}};
 let ballType='normal',bombArmed=false;
 document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(state!=='aim')return;ballType=btn.dataset.ball;document.querySelectorAll('#ballSel button').forEach(b=>b.classList.toggle('on',b===btn));newBall()});
-function newBall(){if(ball){world.removeBody(ball);scene.remove(ballMesh)}
+function newBall(){if(ball){safeRemoveBody(ball);scene.remove(ballMesh)}
  const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;
  ball=new CANNON.Body({mass:bt.mass,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(bt.r));ball.position.set(0,bt.r,30);ball.userData={kind:'ball'};world.addBody(ball);
  ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?24:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z};ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0)}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
@@ -549,8 +569,8 @@ const destroyedRatio=()=>buildings.length?buildings.filter(b=>b.destroyed).lengt
 const roundDone=()=>allDown()||throwNo>=3||(throwNo>=2&&destroyedRatio()<.9);
 function endRound(){if(state==='result')return;state='result';const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
  if(strike)award(STRIKE_BONUS,'STRIKEボーナス',0,0,0,0);else if(spare)award(SPARE_BONUS,'SPAREボーナス',0,0,0,0);shown=money;moneyEl.textContent=fmt(money);
- const prevBest=+localStorage.getItem('bb_best')||0;const best=Math.max(money,prevBest);
- const tKey='bb_best_'+theme.id,prevTBest=+localStorage.getItem(tKey)||0,tBest=Math.max(money,prevTBest);
+ let prevBest=0;try{prevBest=+localStorage.getItem('bb_best')||0}catch(e){}const best=Math.max(money,prevBest);
+ const tKey='bb_best_'+theme.id;let prevTBest=0;try{prevTBest=+localStorage.getItem(tKey)||0}catch(e){}const tBest=Math.max(money,prevTBest);
  try{localStorage.setItem('bb_best',best);localStorage.setItem(tKey,tBest)}catch(e){}
  const agg={};for(const e of breakdown)agg[e.name]=(agg[e.name]||0)+e.add;
  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -575,15 +595,21 @@ document.getElementById('nextStage').onclick=()=>{const i=THEMES.findIndex(t=>t.
 // ---------- 倒壊（途中で折れる） ----------
 function breakBuilding(b){if(b.broken)return;
  // GLBランドマークは分割しない：メッシュと物理ボディを残して一体で倒す（分割するとGLBが消えて普通の箱に戻るため）。倒壊判定・得点は呼び出し側で通常通り
- if(b.noSplit){b.broken=true;puff(b.body.position,b.w);fxSprite('fx_dust.png',b.body.position.x,Math.max(3,b.h*.22),b.body.position.z,Math.max(16,b.w*1.7),1.1);return}
+ if(b.noSplit){b.broken=true;puff(b.body.position,b.w,dustCol(b.color));debris(b);fxSprite('fx_dust.png',b.body.position.x,Math.max(3,b.h*.22),b.body.position.z,Math.max(16,b.w*1.7),1.1);return}
  b.broken=true;const body=b.body;const cut=b.h*(.35+MU()*.3);const lowH=cut,upH=b.h-cut;
  const defs=[{h:lowH,cy:-b.h/2+lowH/2,off:0,lo:true},{h:upH,cy:b.h/2-upH/2,off:1,lo:false}];
- world.removeBody(body);for(const m of b.meshes)scene.remove(m);b.meshes=[];
+ safeRemoveBody(body);for(const m of b.meshes)scene.remove(m);b.meshes=[];
  for(const df of defs){const loc=new CANNON.Vec3(0,df.cy,0);const wp=body.pointToWorldFrame(loc);const pb=new CANNON.Body({mass:b.w*df.h*b.d*.16*(b.hardK||1),material:mBld,allowSleep:true,linearDamping:b.hardK>1?.16:.01,angularDamping:b.hardK>1?.34:.01});pb.addShape(new CANNON.Box(new CANNON.Vec3(b.w/2,df.h/2,b.d/2)));pb.position.copy(wp);pb.quaternion.copy(body.quaternion);pb.userData={kind:'b',broken:true,isPart:true,from:b,get chain(){return b.chain}};
   const r=wp.vsub(body.position);const vel=body.velocity.vadd(body.angularVelocity.cross(r));const up=body.quaternion.vmult(new CANNON.Vec3(0,df.lo?-1:1,0));vel.vadd(up.scale(1.2),vel);pb.velocity.copy(vel);pb.angularVelocity.copy(body.angularVelocity);world.addBody(pb);
   const t2=b.tex.clone();t2.needsUpdate=true;const ny=t2.userData.n||1;t2.repeat.set(t2.repeat.x,ny*df.h/b.h);t2.offset.set(0,ny*(df.lo?0:lowH/b.h));const mesh=makeMesh(b.w,df.h,b.d,t2,b.color);const part={body:pb,mesh};b.parts.push(part)}
- puff(body.position,b.w);fxSprite('fx_dust.png',body.position.x,Math.max(3,b.h*.22),body.position.z,Math.max(14,b.w*1.9),1.1)}
+ puff(body.position,b.w,dustCol(b.color));debris(b);fxSprite('fx_dust.png',body.position.x,Math.max(3,b.h*.22),body.position.z,Math.max(14,b.w*1.9),1.1)}
+const dustCol=c=>new THREE.Color(c||0xf3efe6).lerp(new THREE.Color(0xf3efe6),.72).getHex();
 function puff(p,s,col){const cap=(typeof liteStage!=='undefined'&&liteStage>0)?36:84;if(fx.filter(f=>f.kind==='puff').length>=cap)return;const n=REDUCED?2:Math.max(3,Math.min(8,Math.round(s*.45)));for(let i=0;i<n;i++){const m=new THREE.Mesh(puffGeo,new THREE.MeshBasicMaterial({color:col||0xf3efe6,transparent:true,opacity:.7}));m.position.set(p.x+(MU()-.5)*s,p.y+MU()*3,p.z+(MU()-.5)*s);scene.add(m);fx.push({m,t:0,kind:'puff',s:1+MU()*2})}}
+const debrisGeo=new THREE.BoxGeometry(1,1,1),debrisMats={};
+function debris(b){if(REDUCED)return;const cap=(typeof liteStage!=='undefined'&&liteStage>0)?18:42;if(fx.filter(f=>f.kind==='debris').length>=cap)return;
+ const col=b.golden?0xffd400:(b.color||0xd8d2c0),mat=debrisMats[col]||(debrisMats[col]=new THREE.MeshStandardMaterial({color:col,roughness:.85}));
+ const n=Math.max(3,Math.min(7,Math.round(b.w*.45)));for(let i=0;i<n;i++){const m=new THREE.Mesh(debrisGeo,mat);const sc=.35+MU()*Math.min(1.1,b.w*.09);m.scale.set(sc,sc*(.5+MU()),sc);m.position.set(b.body.position.x+(MU()-.5)*b.w,Math.max(1,b.body.position.y+(MU()-.3)*b.h*.35),b.body.position.z+(MU()-.5)*b.d);m.rotation.set(MU()*3,MU()*3,MU()*3);scene.add(m);
+ fx.push({m,t:0,kind:'debris',shared:true,vx:(MU()-.5)*13,vy:5+MU()*8,vz:(MU()-.5)*13,rx:(MU()-.5)*9,rz:(MU()-.5)*9})}}
 
 // ---------- ループ ----------
 layout();newBall();loadImgs().then(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'});setTimeout(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'},6000); // 画像は後読み込み：先に街を表示し、届いた分から外壁に使う（次回layoutで反映）
@@ -599,7 +625,7 @@ function tick(dt){
  moneyStep(dt);
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
- if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()}
+ if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);safeRemoveBody(ball);ballMesh.visible=false;finishThrowCheck()}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
  if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)} // 爆弾は爆発で消費される
  if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const gate=hardStage()?Math.pow(Math.max(0,Math.min(1,(sp-18)/42)),1.5):1;if(gate<=0)continue;const k=Math.min(sp,90)*.05*gate*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
@@ -619,8 +645,9 @@ function tick(dt){
  if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-170||Math.abs(ball.position.x)>130||ball.position.y<-5))||wall>8){
    const hit=buildings.some(b=>b.destroyed);finishThrowCheck()}}
  // エフェクト
- for(const f of fx){f.t+=dt;if(f.kind==='boom'){const k=f.t*18;f.m.scale.setScalar(1+k);f.m.material.opacity=Math.max(0,.9-f.t*1.1)}else if(f.kind==='light'){f.m.intensity=Math.max(0,8-f.t*14)}else if(f.kind==='puff'){f.m.scale.setScalar(f.s*(1+f.t*2));f.m.material.opacity=Math.max(0,.7-f.t*.6)}else if(f.kind==='sprite'){const fr=Math.min(7,Math.floor(f.t/(f.dur||.62)*8));f.tex.offset.x=fr/8;f.m.material.opacity=Math.max(0,1-f.t/((f.dur||.62)*1.15))}}
- for(let i=fx.length-1;i>=0;i--){const f=fx[i];if((f.kind==='boom'&&f.t>1)||(f.kind==='puff'&&f.t>1.2)||(f.kind==='sprite'&&f.t>(f.dur||.62))){scene.remove(f.m);if(f.m.material)f.m.material.dispose();if(f.tex)f.tex.dispose();fx.splice(i,1)}else if(f.kind==='light'&&f.t>.6){f.m.intensity=0;fx.splice(i,1)}}
+ for(const f of fx){f.t+=dt;if(f.kind==='boom'){const k=f.t*18;f.m.scale.setScalar(1+k);f.m.material.opacity=Math.max(0,.9-f.t*1.1)}else if(f.kind==='light'){f.m.intensity=Math.max(0,8-f.t*14)}else if(f.kind==='puff'){f.m.scale.setScalar(f.s*(1+f.t*2));f.m.material.opacity=Math.max(0,.7-f.t*.6)}else if(f.kind==='debris'){f.vy-=34*dt;f.m.position.x+=f.vx*dt;f.m.position.y=Math.max(.25,f.m.position.y+f.vy*dt);f.m.position.z+=f.vz*dt;f.m.rotation.x+=f.rx*dt;f.m.rotation.z+=f.rz*dt}
+ else if(f.kind==='sprite'){const fr=Math.min(7,Math.floor(f.t/(f.dur||.62)*8));f.tex.offset.x=fr/8;f.m.material.opacity=Math.max(0,1-f.t/((f.dur||.62)*1.15))}}
+ for(let i=fx.length-1;i>=0;i--){const f=fx[i];if((f.kind==='boom'&&f.t>1)||(f.kind==='puff'&&f.t>1.2)||(f.kind==='debris'&&f.t>1.35)||(f.kind==='sprite'&&f.t>(f.dur||.62))){scene.remove(f.m);if(f.m.material&&!f.shared)f.m.material.dispose();if(f.tex)f.tex.dispose();fx.splice(i,1)}else if(f.kind==='light'&&f.t>.6){f.m.intensity=0;fx.splice(i,1)}}
  }
 function cam(dt){
  if(!(state==='aim'&&topView))camera.up.set(0,1,0);
