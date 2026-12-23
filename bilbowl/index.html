@@ -458,7 +458,7 @@ function award(v,label,x,y,z,chain){if(chain>maxChainSeen)maxChainSeen=chain;las
  const add=Math.round(v*mul*100)/100;money=Math.round((money+add)*100)/100;
  if(label)breakdown.push({name:label,add,chain});
  const nowMs=performance.now();comboN=(nowMs-comboLast<1600)?comboN+1:1;comboLast=nowMs;
- if(chain>=5)hitStop=Math.max(hitStop,.09);if(chain>=2||comboN>=5){comboEl.innerHTML=(maxChainSeen>=8?'🔥フィーバー！ ':'')+(chain>=2?chain+'連鎖':'連続倒壊 '+comboN)+'<small>倍率 ×'+mul.toFixed(2)+'</small>';comboEl.classList.add('on');clearTimeout(comboT);comboT=setTimeout(()=>comboEl.classList.remove('on'),1300)}
+ if(chain>=5)hitStop=Math.max(hitStop,.09);if(chain>=2||comboN>=5){comboEl.innerHTML=(chain>=2?chain+'連鎖':'連続倒壊 '+comboN)+'<small>倍率 ×'+mul.toFixed(2)+'</small>';comboEl.classList.add('on');clearTimeout(comboT);comboT=setTimeout(()=>comboEl.classList.remove('on'),1300)}
  sfx('coin',Math.min(8,chain));if(chain>=5&&label)fxSprite('fx_sparkle.png',x,y,z,26,.8);
  if((add>=25||(label&&label!=='建物'&&label!=='爆発ビル'))&&document.querySelectorAll('.pop').length<12){
   const v=new THREE.Vector3(x,y,z).project(camera);
