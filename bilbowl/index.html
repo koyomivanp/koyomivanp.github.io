@@ -468,7 +468,7 @@ document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(st
 function newBall(){if(ball){world.removeBody(ball);scene.remove(ballMesh)}
  const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;
  ball=new CANNON.Body({mass:bt.mass,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(bt.r));ball.position.set(0,bt.r,30);ball.userData={kind:'ball'};world.addBody(ball);
- ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?24:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z}}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
+ ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?24:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z};ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0)}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(bt.r,32,20),new THREE.MeshStandardMaterial({color:bt.color,metalness:.3,roughness:.35}));ballMesh.castShadow=true;scene.add(ballMesh);
  for(const o of [[.9,1.2],[-.4,1.6],[.2,2.1]]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.4,10),new THREE.MeshStandardMaterial({color:0x111}));h.position.set(o[0],o[1]+.2,-bt.r+.3);h.lookAt(0,0,0);ballMesh.add(h)}
  state='aim';flightT=0;spinAcc=0;trailPts=[];aimX=0;if(guide){guide.visible=true;guide.position.x=0}if(trail){scene.remove(trail);trail.geometry.dispose();trail.material.dispose();trail=null}document.getElementById('ballSel').style.display='flex';document.getElementById('hint').style.opacity=1;topBtn.style.display='block';setTop(false);updSub()}
@@ -588,8 +588,9 @@ function tick(dt){
  moneyStep(dt);
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
+ if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
- if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)}if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);world.removeBody(ball);ballMesh.visible=false;finishThrowCheck()} // 爆弾は爆発で消費される
+ if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)} // 爆弾は爆発で消費される
  if(pendingPush.length){for(const q of pendingPush.splice(0)){const sp=Math.hypot(q.vx,q.vz);if(sp<3||q.b.destroyed)continue;const gate=hardStage()?Math.pow(Math.max(0,Math.min(1,(sp-18)/42)),1.5):1;if(gate<=0)continue;const k=Math.min(sp,90)*.05*gate*q.b.body.mass;q.b.body.wakeUp();q.b.body.applyImpulse(new CANNON.Vec3(q.vx/sp*k,0,q.vz/sp*k),new CANNON.Vec3(0,q.b.h*.45,0))}}
  // 同期
  for(const b of buildings){if(b.beacon&&!b.destroyed)b.beacon.material.opacity=.2+.14*Math.sin(settleT*5);if(!b.broken||b.noSplit){b.meshes[0].position.copy(b.body.position);b.meshes[0].quaternion.copy(b.body.quaternion); // noSplitは壊れた後もGLBをボディに同期し続ける
