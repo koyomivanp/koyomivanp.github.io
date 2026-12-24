@@ -250,7 +250,7 @@ function imgFacade(w,h){const ks=IMGS[theme.id];if(!ks||MU()>.92)return null;con
  const asp=base.image.height/base.image.width,ny=Math.max(1,Math.round(h/(w*asp))),th=h/ny,nx=Math.max(1,Math.round(w/(th/asp)));const t=base.clone();t.needsUpdate=true;t.repeat.set(nx,ny);t.userData.n=ny;return t}
 const gltfLoader=new GLTFLoader(),glbCache={};
 const glbQueue=[];let glbActive=0;
-const GLB_ORDER=['tvtower','nanachan','car','spiral','oasis','dome','planetarium','kinshachi','nagoya','neon','lighthouse','tenshu','tower','mascot','aquarium','skytower','torii','piyori','osukannon','cityhall','railway','blockcastle','ferris','koala','yokocho','kishimen','misokatsu','toyota','tebasaki','hitsumabushi','tenmusu','ogura','taiwan','sakae','osu','meieki'];
+const GLB_ORDER=['tvtower','nanachan','car','spiral','oasis','dome','planetarium','kinshachi','nagoya','neon','lighthouse','tenshu','tower','mascot','aquarium','skytower','torii','piyori','osukannon','cityhall','railway','blockcastle','ferris','koala','yokocho','kishimen','misokatsu','toyota','tebasaki','hitsumabushi','tenmusu','ogura','taiwan','sakae','osu','meieki','kinshachi2','morizo','hachimaru','cityhall2','maruhachi'];
 // テクスチャも頂点色も無いGLB（car/kinshachi/tenshu/tvtower）は真っ白になるので、ここで色を付ける。Meshyで色付きに作り直したら自動でそちらが優先される
 const GLB_TINT={kinshachi:{c:0xe8b820,metal:.75,rough:.3},tvtower:{c:0xc7ccd4,metal:.55,rough:.4},tenshu:{c:0xf0e6d2,metal:.05,rough:.8},car:{c:0x3a6fd8,metal:.4,rough:.35},aquarium:{c:0x4aa3c7,metal:.1,rough:.6},skytower:{c:0xd8dde3,metal:.5,rough:.4},torii:{c:0xc73e2e,metal:0,rough:.8},piyori:{c:0xffe9a8,metal:0,rough:.9},osukannon:{c:0xb5493a,metal:0,rough:.85},cityhall:{c:0xe8dcc0,metal:.05,rough:.8},railway:{c:0x7fb3d5,metal:.1,rough:.7},blockcastle:{c:0xff8fa3,metal:0,rough:.85},ferris:{c:0xf2f4f6,metal:.3,rough:.5},koala:{c:0x9aa5ad,metal:0,rough:.9},yokocho:{c:0xe8c98a,metal:.1,rough:.8}};
 function pumpGLB(){const conn=navigator.connection||{},slow=conn.saveData||/2g/.test(conn.effectiveType||''),limit=slow?1:3;glbQueue.sort((a,b)=>(a.prio-b.prio)||(GLB_ORDER.indexOf(a.n)-GLB_ORDER.indexOf(b.n)));while(glbActive<limit&&glbQueue.length){const job=glbQueue.shift();glbActive++;gltfLoader.load('assets/lm_'+job.n+'.glb',g=>{glbActive--;job.res(g.scene);pumpGLB()},undefined,()=>{glbActive--;job.res(null);pumpGLB()})}}
@@ -382,6 +382,11 @@ function layout(forceTheme){
   addBuilding(-66,-62,{w:16,d:9,h:14,glb:'tenmusu',name:'天むす屋',color:0xfdf2e9,tex:sign('天むす','#fdf2e9','#935116'),value:75,massK:.6});
   addBuilding(-45,-87,{w:16,d:9,h:14,glb:'ogura',name:'小倉トースト喫茶店',color:0xf9ebea,tex:sign('小倉トースト','#f9ebea','#78281f'),value:75,massK:.6});
   addBuilding(-24,-21,{w:16,d:9,h:18,glb:'taiwan',name:'台湾ラーメン屋',color:0xfdedec,tex:sign('台湾ラーメン','#fdedec','#c0392b'),value:75,massK:.6});
+  addBuilding(-66,-34,{w:16,d:9,h:14,glb:'kinshachi2',name:'金のしゃちほこ像',color:0xf9e79f,tex:sign('金のしゃちほこ','#f9e79f','#b7950b'),value:75,massK:.6});
+  addBuilding(-35,-32,{w:16,d:9,h:18,glb:'morizo',name:'森のマスコット風',color:0xd5f5e3,tex:sign('モリゾー','#d5f5e3','#145a32'),value:75,massK:.6});
+  addBuilding(-66,-80,{w:16,d:9,h:18,glb:'hachimaru',name:'はち丸風',color:0xfef9e7,tex:sign('はち丸','#fef9e7','#b7950b'),value:75,massK:.6});
+  addBuilding(-13,-125,{w:16,d:9,h:14,glb:'cityhall2',name:'名古屋市役所風',color:0xf9e79f,tex:sign('名古屋市','#f9e79f','#7d6608'),value:75,massK:.6});
+  addBuilding(35,-143,{w:16,d:9,h:18,glb:'maruhachi',name:'マルハチ風百貨店',color:0xffffff,tex:sign('八','#ffffff','#c0392b'),value:75,massK:.6});
   // 名所（Meshy生成・軽量化済み。誇張した大きさ。見た目だけGLB、物理は箱。約1.3倍に拡大し、重なる分だけ位置を少しずらした）
   addBuilding(15.5,-105,{w:20,d:20,h:39,glb:'tenshu',name:'名古屋城天守',color:0xd8d2c0,tex:()=>stripeTex('#e8e2d0','#8a9a8c',10),value:100,massK:.5});
   addBuilding(51,-50,{w:10,d:10,h:62,glb:'tvtower',name:'名古屋テレビ塔',color:0xc9ccd2,tex:()=>stripeTex('#e0e2e6','#c2453a',12),value:90,massK:.3});
