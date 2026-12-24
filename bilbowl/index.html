@@ -265,7 +265,6 @@ const LMGLB={machi:{1:GT},minato:{0:GL,1:GT},yoru:{1:GT},onsen:{1:GT},yuki:{0:GL
 function facade(w,h,color){{const it=imgFacade(w,h);if(it)return it}const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,256);
  const cols=Math.max(2,Math.round(w/1.8)),rows=Math.max(3,Math.round(h/2.2));const cw=128/cols,rh=256/rows;
  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){g.fillStyle=Math.random()<theme.lit?'#fff3a0':'#3b4a66';g.fillRect(k*cw+cw*.2,r*rh+rh*.22,cw*.6,rh*.55)}
- if(Math.random()<.5){g.fillStyle='#fff';g.fillRect(8,6,112,22);g.fillStyle='#d33';g.font='bold 18px sans-serif';g.fillText(['BAR','HOTEL','CAFE','BANK','SHOP'][Math.floor(MU()*5)],14,24)}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function agedTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#8c8678';g.fillRect(0,0,128,256);
  for(let r=0;r<10;r++)for(let k=0;k<4;k++){g.fillStyle=Math.random()<.4?'#1b1b1b':(Math.random()<.5?'#586270':'#6c7782');g.fillRect(k*32+7,r*25+6,18,15)}
@@ -275,7 +274,7 @@ function steelTex(){const c=document.createElement('canvas');c.width=128;c.heigh
  for(let r=0;r<8;r++){g.strokeRect(2,r*32+2,124,28);g.beginPath();g.moveTo(2,r*32+2);g.lineTo(126,r*32+30);g.moveTo(126,r*32+2);g.lineTo(2,r*32+30);g.stroke()}
  g.fillStyle='#ffe9a0';for(let i=0;i<10;i++)g.fillRect(8+Math.random()*100,8+Math.random()*236,10,7);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function shopTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');const cols=['#f6d6a8','#cfe8d5','#f3c6d2','#cfdcf3'];g.fillStyle=cols[Math.floor(Math.random()*cols.length)];g.fillRect(0,0,256,128);
- const neon=theme.id==='yoru';g.fillStyle=neon?'#1a1030':'#fff';g.fillRect(10,8,236,26);g.fillStyle=neon?['#ff4fd8','#37e6ff','#ffe14a','#7dff5e'][Math.floor(Math.random()*4)]:'#d33';g.font='bold 20px sans-serif';g.fillText(['MARKET','MART','SHOP','CAFE','MALL','BAR','CLUB'][Math.floor(Math.random()*7)],18,28);
+ const neon=theme.id==='yoru';g.fillStyle=neon?'#1a1030':'#fff';g.fillRect(10,8,236,26);g.fillStyle=neon?['#ff4fd8','#37e6ff','#ffe14a','#7dff5e'][Math.floor(Math.random()*4)]:'#d33';
  for(let i=0;i<16;i++){g.fillStyle=i%2?'#e53935':'#fff';g.fillRect(10+i*14.75,40,14.75,16)}
  g.fillStyle='#2a3b55';g.fillRect(10,60,236,44);g.fillStyle='#ffe9a0';for(let i=0;i<9;i++)g.fillRect(16+i*26,66,18,32);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function hazardTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle='#e8761c';g.fillRect(0,0,128,256);g.fillStyle='#161616';
@@ -286,8 +285,8 @@ function stripeTex(c1,c2,n){const c=document.createElement('canvas');c.width=64;
 function brickTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#b5493a';g.fillRect(0,0,256,128);g.fillStyle='#f2e6c8';for(let k=0;k<8;k++)g.fillRect(k*32+8,30,16,40);g.fillStyle='#6b2a22';g.fillRect(0,100,256,6);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const LANDMARKS=[{w:4.2,d:4.2,h:38,color:0xe8402a,tex:()=>stripeTex('#e8402a','#ffffff',8),value:150},{w:3.4,d:3.4,h:56,color:0xdfe6ee,tex:()=>stripeTex('#dfe6ee','#9fb4c8',14),value:250},{w:8.6,d:5.2,h:7,color:0xb5493a,tex:brickTex,value:120}];
 function addBuilding(x,z,lm){let w=4+MU()*2.5,d=4+MU()*2.5,h=9+MU()*17;let color=seedPal[Math.floor(MU()*seedPal.length)];if(lm){w=lm.w;d=lm.d;h=lm.h;if(lm.color!==undefined)color=lm.color}const tex=(lm&&lm.tex)?lm.tex():facade(w,h,color);
- const hard=hardStage();const mass=w*h*d*.16*((lm&&lm.massK)||1)*(hard?7:1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:hard?1.1:.3,sleepTimeLimit:hard?.45:1,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
- const b={kind:'b',name:(lm&&lm.name)||null,x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,noSplit:!!(lm&&(lm.glb||lm.noSplit)),destroyed:false,chain:0,value:((lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10)*(hard?1.45:1),tiltTh:hard?Math.min(62,((lm&&lm.tiltTh)||40)+18):((lm&&lm.tiltTh)||40),dispTh:hard?Math.max(14,((lm&&lm.dispTh)||9)*1.8):((lm&&lm.dispTh)||9),hardK:hard?7:1,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
+ const hard=hardStage();const mass=w*h*d*.16*((lm&&lm.massK)||1)*(hard?7:1);const body=new CANNON.Body({mass,material:mBld,allowSleep:true,sleepSpeedLimit:hard?1.1:.3,sleepTimeLimit:hard?.45:1,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});const fp=theme.id==='nagoya'?.96:1;body.addShape(new CANNON.Box(new CANNON.Vec3(w*fp/2,h/2,d*fp/2)));body.position.set(x,h/2,z);if(lm&&lm.yaw)body.quaternion.setFromEuler(0,lm.yaw,0);world.addBody(body);
+ const b={kind:'b',glb:!!(lm&&lm.glb),prop:!!(lm&&lm.prop),name:(lm&&lm.name)||null,x0:x,z0:z,body,w,h,d,color,tex,meshes:[makeMesh(w,h,d,tex,color)],broken:false,noSplit:!!(lm&&(lm.glb||lm.noSplit)),destroyed:false,chain:0,value:((lm&&lm.value!==undefined)?lm.value:Math.round(w*d*h*.02*10*((lm&&lm.valK)||1))/10)*(hard?1.45:1),tiltTh:hard?Math.min(62,((lm&&lm.tiltTh)||40)+18):((lm&&lm.tiltTh)||40),dispTh:hard?Math.max(14,((lm&&lm.dispTh)||9)*1.8):((lm&&lm.dispTh)||9),hardK:hard?7:1,pushed:false,volatile:!!(lm&&lm.volatile),blasted:false,breakAt:undefined,parts:[]};body.userData=b;
  body.addEventListener('collide',e=>{const o=e.body.userData;if(!o)return;if(o.kind==='b'&&b.kind==='b'&&isDown(o)&&!b.destroyed&&o.from!==b&&o.chain+1>b.chain&&(!o.isPart||Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?7:3))){b.chain=Math.min(o.chain+1,CHAIN_SOFT);b.from=o}if(o.kind==='ball'&&!b.destroyed){if(!b.chainSet){b.chain=Math.max(b.chain,0);b.chainSet=true}if(!b.pushed){b.pushed=true;pendingPush.push({b,vx:e.body.velocity.x,vz:e.body.velocity.z})}}
   const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>6&&performance.now()-lastCrash>90){lastCrash=performance.now();sfx('collapse',v)}if(v>15&&performance.now()-lastImpactFx>160){lastImpactFx=performance.now();fxSprite('fx_impact.png',b.body.position.x,b.body.position.y+b.h*.25,b.body.position.z,Math.min(34,12+v*.7),.5);if(v>24)fxSprite('fx_crack.png',b.body.position.x,2,b.body.position.z,26,.8)}});
  buildings.push(b);if(lm&&lm.glb)dressLandmark(b,lm.glb);return b}
@@ -346,10 +345,42 @@ function dressProp(b,kind){const A=propAssets(),g=new THREE.Group();g.position.y
  else if(kind==='バス停'){add(A.geo.pole,A.mat.pole,-1.35,1.55,-.45,1,3.1,1);add(A.geo.pole,A.mat.pole,1.35,1.55,-.45,1,3.1,1);add(A.geo.roof,A.mat.bus,0,3.18,0,3.1,1,1.25);add(A.geo.panel,A.mat.glass,0,1.65,-.48,2.8,2.7,.35);add(A.geo.bench,A.mat.trunk,0,.72,-.15,2.5,1,1)}
  else{add(A.geo.cone,A.mat.cone,0,.7,0,1,1.4,1);add(A.geo.stripe,A.mat.white,0,.72,0,1,1,1);add(A.geo.panel,A.mat.cone,0,.06,0,1.15,.12,1.15)}
  const box=b.meshes[0];box.castShadow=false;box.material.forEach(x=>x.visible=false);box.add(g)}
-function addTank(x,z){const hard=hardStage();const body=new CANNON.Body({mass:hard?420:60,material:mBld,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});body.addShape(new CANNON.Cylinder(3,3,7,12));body.quaternion.setFromEuler(0,MU()*Math.PI*2,0);body.position.set(x,3.5,z);world.addBody(body);
+function addTank(x,z){const hard=hardStage();const body=new CANNON.Body({mass:hard?420:60,material:mBld,linearDamping:hard?.16:.01,angularDamping:hard?.34:.01});const tr=theme.id==='nagoya'?2.88:3;body.addShape(new CANNON.Cylinder(tr,tr,7,12));body.quaternion.setFromEuler(0,MU()*Math.PI*2,0);body.position.set(x,3.5,z);world.addBody(body);
  const grp=makeTankMesh();scene.add(grp);
  const tk={kind:'t',body,mesh:grp,exploded:false};tanks.push(tk);body.userData=tk;
  body.addEventListener('collide',e=>{if(tk.exploded||throwNo===0||(state==='aim'&&settleT<3))return;const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(e.body!==gBody&&v>(hardStage()?15:5)&&!pendingBooms.includes(tk)){const ud=e.body.userData;if(ud&&ud.kind==='b')tk.chain=Math.max(tk.chain||0,(ud.chain||0)+1);pendingBooms.push(tk)}})}
+// 名古屋ステージの自然倒壊対策（2026-12-25）：OSM配置の汎用ビル同士やランドマーク・小物・タンクの
+// 当たり判定が重なって開始直後に勝手に倒れていた（重なり91組→8秒放置で約60棟倒壊）。
+// 配置後に全フットプリントの重なりを緩和法で押し広げ（ランドマーク固定、汎用ビル<タンク<小物の順に動く）、
+// 残った組は近い空きへ移す／移せなければ小物・汎用ビルを置かない。最後に全ボディを眠らせて静止から始める。
+function resolveNagoyaOverlaps(){
+ const items=[];
+ for(const b of buildings)items.push({b,x:b.x0,z:b.z0,w:b.w,d:b.d,wt:b.glb?0:b.prop?4:1});
+ for(const t of tanks)items.push({t,x:t.body.position.x,z:t.body.position.z,w:6,d:6,wt:2});
+ const GAP=.05,pen=(a,c)=>[(a.w+c.w)/2+GAP-Math.abs(a.x-c.x),(a.d+c.d)/2+GAP-Math.abs(a.z-c.z)];
+ for(let it=0;it<400;it++){let pairs=0;
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],c=items[j],[px,pz]=pen(a,c);
+   if(px>.01&&pz>.01){pairs++;if(!a.wt&&!c.wt)continue;
+    if(px<pz){const sg=c.x>=a.x?1:-1;a.x-=sg*px*a.wt/(a.wt+c.wt);c.x+=sg*px*c.wt/(a.wt+c.wt)}
+    else{const sg=c.z>=a.z?1:-1;a.z-=sg*pz*a.wt/(a.wt+c.wt);c.z+=sg*pz*c.wt/(a.wt+c.wt)}}}
+  for(const a of items)if(a.wt){a.x=Math.max(-98,Math.min(98,a.x));a.z=Math.max(-168,Math.min(-14,a.z))}
+  if(!pairs)break}
+ const free=(it,x,z)=>x>=-98&&x<=98&&z>=-168&&z<=-14&&items.every(o=>o===it||Math.abs(x-o.x)>=(it.w+o.w)/2+GAP||Math.abs(z-o.z)>=(it.d+o.d)/2+GAP);
+ const cands=[];for(let dx=-28;dx<=28;dx++)for(let dz=-28;dz<=28;dz++)cands.push([dx*dx+dz*dz,dx,dz]);cands.sort((p,q)=>p[0]-q[0]);
+ for(let guard=0;guard<60;guard++){let bad=null;
+  outer:for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],c=items[j],[px,pz]=pen(a,c);
+   if(px>.01&&pz>.01&&(a.wt||c.wt)){bad=a.wt>=c.wt?a:c;break outer}}
+  if(!bad)break;
+  let placed=false;for(const[,dx,dz]of cands){if(free(bad,bad.x+dx,bad.z+dz)){bad.x+=dx;bad.z+=dz;placed=true;break}}
+  if(!placed){ // 近くに空きがなければ置かない（ランドマークは対象外）
+   if(bad.b){safeRemoveBody(bad.b.body);for(const m of bad.b.meshes)scene.remove(m);buildings.splice(buildings.indexOf(bad.b),1)}
+   else if(bad.t){safeRemoveBody(bad.t.body);scene.remove(bad.t.mesh);tanks.splice(tanks.indexOf(bad.t),1)}
+   items.splice(items.indexOf(bad),1)}}
+ for(const a of items){const body=a.b?a.b.body:a.t.body;
+  body.position.x=a.x;body.position.z=a.z;body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);
+  if(a.b){a.b.x0=a.x;a.b.z0=a.z;a.b.meshes[0].position.copy(body.position)}else a.t.mesh.position.copy(body.position);
+  body.sleep()}
+}
 function layout(forceTheme){
  pickTheme(forceTheme);
  const hard=hardStage(); // 工事現場は地面に張り付くように固くする
@@ -416,8 +447,9 @@ function layout(forceTheme){
   // 街の小物：壊すと小銭（軽い物理・低価値）。道路沿いに点在
   const propKinds=[['街路樹',0x2e8b57,1.2,5],['信号',0x333333,.6,6],['看板',0xffc46b,2.4,4],['バス停',0x8fd3ff,3,3.2],['工事のコーン',0xe8761c,.8,1.4]];
   for(let i=0;i<36;i++){const k=propKinds[i%propKinds.length];const px=-78+(i*37)%156,pz=-24-((i*53)%118);
-    dressProp(addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:3,massK:.25,tiltTh:18,dispTh:3,noSplit:true}),k[0])}
+    dressProp(addBuilding(px,pz,{w:k[2],d:k[2],h:k[3],name:k[0],color:k[1],tex:()=>stripeTex('#ffffff','#cccccc',3),value:3,massK:.25,tiltTh:18,dispTh:3,noSplit:true,prop:true}),k[0])}
   for(let i=0;i<6;i++)addTank(-50+i*20,-40-(i%3)*35);
+  resolveNagoyaOverlaps(); // 重なりを解消して静止から始める（自然倒壊対策）
   for(const b of buildings)b.value=Math.round(b.value*VAL_K_NAGOYA*100)/100;
   goldenPin();
   return;
