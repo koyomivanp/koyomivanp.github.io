@@ -154,6 +154,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- 基本 ----------
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){document.getElementById('loading').textContent='この端末では3D表示が使えないみたい…別のブラウザで開いてね';throw e}renderer.setPixelRatio(location.search.includes('lite')?.5:Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!location.search.includes('lite');document.body.appendChild(renderer.domElement);
+// スマホで3D表示が失われたら固まったままにせず、復帰時に1回だけ自動で読み直す（短時間の再発はタップ待ちにして無限ループ防止）
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const l=document.getElementById('loading');if(l){l.textContent='表示を戻してるよ…';l.style.display='block'}});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{try{const last=+sessionStorage.getItem('bb_ctx_reload')||0;if(Date.now()-last<30000){const l=document.getElementById('loading');if(l){l.textContent='表示が戻らなかった…タップで再読み込み';l.style.display='block';l.style.pointerEvents='auto';l.onclick=()=>location.reload()}return}sessionStorage.setItem('bb_ctx_reload',String(Date.now()))}catch(e){}location.reload()});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4ff);scene.fog=new THREE.Fog(0x9fd4ff,90,260);
 // ---------- ステージ（街のテーマ） ----------
 const THEMES=[
