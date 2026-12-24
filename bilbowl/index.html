@@ -598,13 +598,14 @@ muteBtn.onclick=()=>{muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';try{lo
 document.getElementById('themeBtn').onclick=()=>{if(state!=='aim'||throwNo>0)return;const i=THEMES.findIndex(t=>t.id===theme.id);resetRound(THEMES[(i+1)%THEMES.length].id);flash(theme.name)};
 
 // ---------- スワイプ ----------
-const pts=[];let down=false;
-addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;audio();if(state!=='aim')return;down=true;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
-addEventListener('pointermove',e=>{if(!down)return;pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
+const pts=[];let down=false,downId=null;
+addEventListener('pointerdown',e=>{if(down||e.target.tagName==='BUTTON')return;audio();if(state!=='aim')return;down=true;downId=e.pointerId;pts.length=0;pts.push({x:e.clientX,y:e.clientY,t:performance.now()})});
+addEventListener('pointermove',e=>{if(!down||e.pointerId!==downId)return;pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
  if(state==='aim'&&pts.length>1){const p0=pts[0];if(guide)guide.position.x=Math.max(-16,Math.min(16,(e.clientX-p0.x)/9));
   const rec=pts.filter(p=>performance.now()-p.t<140);if(rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=Math.max(16,b.t-a.t);const sp=Math.hypot((b.x-a.x)/dt*1000,(b.y-a.y)/dt*1000);
    const pw=document.getElementById('power');pw.style.opacity=sp>250?1:0;document.getElementById('powerFill').style.width=Math.min(100,Math.max(0,(sp-300)/(hardStage()?24:22)))+'%'}}});
-addEventListener('pointerup',()=>{if(!down)return;down=false;document.getElementById('power').style.opacity=0;if(guide)guide.position.x=0;if(state!=='aim'||pts.length<3)return;launch()});
+addEventListener('pointerup',e=>{if(!down||e.pointerId!==downId)return;down=false;downId=null;document.getElementById('power').style.opacity=0;if(guide)guide.position.x=0;if(state!=='aim'||pts.length<3)return;launch()});
+addEventListener('pointercancel',e=>{if(e.pointerId!==downId)return;down=false;downId=null;pts.length=0;document.getElementById('power').style.opacity=0;if(guide)guide.position.x=0});
 function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts[pts.length-1].t;const rec=pts.filter(p=>now-p.t<140);if(rec.length<2)return;const a=rec[0],b=rec[rec.length-1];const dt=Math.max(16,b.t-a.t);const vx=(b.x-a.x)/dt*1000,vy=(b.y-a.y)/dt*1000;
  if(vy>-200){return} // 上へ払っていない
  const speed=Math.hypot(vx,vy);let power=Math.max(.1,(speed-300)/2200); // 上限なし：速く払うほど際限なく速く飛ぶ
@@ -700,7 +701,7 @@ function debris(b){if(REDUCED)return;const cap=(typeof liteStage!=='undefined'&&
  fx.push({m,t:0,kind:'debris',shared:true,vx:(MU()-.5)*13,vy:5+MU()*8,vz:(MU()-.5)*13,rx:(MU()-.5)*9,rz:(MU()-.5)*9})}}
 
 // ---------- ループ ----------
-layout();newBall();loadImgs().then(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'});setTimeout(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'},6000); // 画像は後読み込み：先に街を表示し、届いた分から外壁に使う（次回layoutで反映）
+layout();newBall();try{if(!localStorage.getItem('bb_tut'))document.getElementById('tut').textContent='上へスワイプ！'}catch(e){}loadImgs().then(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'});setTimeout(()=>{const l=document.getElementById('loading');if(l)l.style.display='none'},6000); // 画像は後読み込み：先に街を表示し、届いた分から外壁に使う（次回layoutで反映）
 camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5-6*PK,-20-24*PK);
 const clock=new THREE.Clock();let still=0,fpsAcc=0,fpsN=0,fpsT=0,liteDone=false;
 let liteStage=0;
