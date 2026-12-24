@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>大島 橙也 | Game Dev × Visual</title>
-  <meta name="description" content="大島橙也 — ゲーム制作・Webツール・ビジュアル。Unity / Godot / Python / React。デモと制作実績を公開中。">
+  <meta name="description" content="大島橙也のポートフォリオ。ブラウザで遊べるゲーム、AIエージェント用ツール、Webアプリ、キャラクタービジュアルを公開中。企画から実装、見た目まで一人で仕上げます。">
+  <link rel="canonical" href="https://koyomivanp.github.io/">
   <meta property="og:title" content="大島 橙也 | Portfolio">
-  <meta property="og:description" content="ゲーム制作・Web ツール・キャラクターイラスト。作る・描く・考える。">
+  <meta property="og:description" content="ゲームを作る。必要な絵も描く。AIと回す制作ツールも作る。大島橙也の制作実績。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://koyomivanp.github.io/">
   <meta property="og:image" content="https://koyomivanp.github.io/assets/kisou-honnou-poster.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="大島 橙也 | Game Dev × Visual">
+  <meta name="twitter:description" content="ブラウザゲーム、AIツール、Webアプリ、キャラクタービジュアルの制作実績。">
+  <meta name="twitter:image" content="https://koyomivanp.github.io/assets/kisou-honnou-poster.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#ff003c">
@@ -22,14 +26,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/site.css?v=4">
 </head>
-<body>
+<body id="top">
+  <a class="skip-link" href="#projects">制作実績へ移動</a>
   <div class="noise"></div>
   <div class="wrap">
 
-    <nav>
-      <a href="#" class="logo">TOUYA <span>OSHIMA</span></a>
+    <nav aria-label="メインナビゲーション">
+      <a href="#top" class="logo" aria-label="トップへ戻る">TOUYA <span>OSHIMA</span></a>
       <div class="links">
         <a href="#about">About</a>
         <a href="#projects">Works</a>
@@ -43,20 +48,25 @@
       <div class="hero-copy">
         <div class="eyebrow">Game Dev × Visual</div>
         <h1>ゲームを作る。<br>必要な<span class="accent">絵</span>も描く。</h1>
-        <p class="lead">大島橙也 — ゲーム制作から Web ツールまで、プログラムとビジュアルを一人で届けるクリエイター。データ更新サイトや PDF ユーティリティ、部活の会計アプリなど、実際に使われる Web ツールも手がけています。</p>
+        <p class="lead">大島橙也 — ゲームの企画と実装、キャラクターやUIのビジュアル、AIエージェントと回す制作ツールまで一人で仕上げるクリエイター。遊べるデモと、実際に使っているツールを公開しています。</p>
         <div class="hero-actions">
           <a href="#projects" class="btn btn-primary">制作実績を見る</a>
           <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">帰巣本能を遊ぶ</a>
           <button type="button" class="btn btn-tank" data-tank-start>戦車発進！</button>
         </div>
         <div class="hero-profile">
+          <img src="profile.jpg" alt="" aria-hidden="true">
           <div>
             <div class="name">大島 橙也 / Touya Oshima</div>
             <div class="role">Student · Game &amp; Visual Creator</div>
           </div>
         </div>
       </div>
-
+        <ul class="hero-stats" aria-label="制作実績の概要">
+          <li><strong>21</strong><span>Works</span></li>
+          <li><strong>Playable</strong><span>Browser demos</span></li>
+          <li><strong>AI × Visual</strong><span>Build / Draw / Think</span></li>
+        </ul>
       <div class="hero-visual">
         <div class="float-badge">★ VISUAL</div>
         <div class="art-frame wide">
@@ -83,6 +93,9 @@
           <li>GitHub Actions</li>
           <li>Data Pipeline</li>
           <li>UI / UX</li>
+          <li>Three.js</li>
+          <li>Chrome Extension</li>
+          <li>Google Apps Script</li>
         </ul>
       </div>
     </section>
@@ -97,7 +110,7 @@
         <div class="about-text">
           <h3>はじめまして、大島橙也です。</h3>
           <p>ゲーム制作を中心に、Web ツールも作っています。Three.js、Python、Godot、Java など、作るものに合わせて技術を選びます。プログラムだけでなく、キャラクターの見た目やUIなど「必要なビジュアル」も自分で用意できるのが強みです。</p>
-          <p>AI（Claude Code や Cursor）を開発の相棒にしながら、試作から公開まで素早く回すスタイルで制作しています。完璧な絵師ではありませんが、ゲームに必要なクオリティのビジュアルは自分で仕上げられるところまで伸ばしています。</p>
+          <p>AIエージェントを開発の相棒にしながら、完成条件を決めて試作し、実際に触って直すところまで素早く回します。ゲームに必要なビジュアルも自分で用意し、企画・実装・見た目の境目をまたいで仕上げます。</p>
           <div class="pillars">
             <div class="pillar build">
               <div class="icon">⚙</div>
@@ -123,6 +136,7 @@
       <div class="section-head reveal">
         <div class="label">Works</div>
         <h2>制作実績</h2>
+        <p class="section-lead">遊べるゲームから、AIと回すための小さな道具まで。気になったものは、その場で触れる形にしています。</p>
       </div>
 
       <div class="projects">
@@ -205,12 +219,12 @@
 
         <article class="project-card featured reveal">
           <div class="card-thumb thumb-screenshot">
-            <img src="assets/bilbowl-top.jpg" alt="ビルボウル — 巨大なボウリング玉が街のビルをなぎ倒す、被害額の数字が跳ねる" loading="lazy" style="object-fit: cover; object-position: center;">
+            <img src="assets/bilbowl-top.jpg" alt="倒壊ストライク — 巨大な球が街のビルをなぎ倒し、被害額の数字が跳ねる" loading="lazy" style="object-fit: cover; object-position: center;">
           </div>
           <div class="card-body">
-            <span class="tag web">Three.js · cannon-es · 試作 · スマホ対応</span>
-            <h3>ビルボウル（試作）</h3>
-            <p>ビルほどの大きさのボウリング玉を街に投げて、壊した被害額を競うブラウザゲーム。画面を上へ払って投げ、最後に指を曲げると球が曲がる。ビルは本物の物理で、途中で折れながら倒れ、連鎖で被害額が跳ね上がる。2投で勝負、全国ランキングつき。</p>
+            <span class="tag web">Three.js · cannon-es · Playable · スマホ対応</span>
+            <h3>倒壊ストライク</h3>
+            <p>ボーリングを街サイズでやる物理ゲーム。巨大な球を投げてビルを倒し、連鎖と被害額でスコアを伸ばします。名古屋のランドマークや名物店が並ぶステージ、鉄球・爆弾の解放、ランクとランキングまで実装し、スマホのスワイプで遊べます。</p>
             <div class="card-links">
               <a href="bilbowl/" class="btn btn-primary">遊ぶ →</a>
             </div>
@@ -419,7 +433,7 @@
         <h2>お問い合わせ</h2>
       </div>
       <div class="contact-box reveal">
-        <p>制作のご相談、コラボレーション、ポートフォリオに関するお問い合わせはこちらまで。</p>
+        <p>ゲーム制作、Webツール、ビジュアル制作のご相談はこちらまで。作品の感想だけでも歓迎です。</p>
         <div class="social-links">
           <a href="https://github.com/koyomivanp" target="_blank" rel="noopener noreferrer" class="github">GitHub</a>
           <a href="#" data-pixiv target="_blank" rel="noopener noreferrer" class="pixiv">pixiv</a>
