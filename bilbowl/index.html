@@ -137,6 +137,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 #grade.pop{animation:gradePop .55s cubic-bezier(.34,1.56,.64,1) both}@keyframes gradePop{from{transform:scale(.4) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 #res #rkSend:disabled{opacity:.45}#rkName:focus{outline:3px solid #ffd34e;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){#grade.pop{animation:none}#rankBar i{transition:none}}
+#ballSel button.locked{opacity:.48;filter:grayscale(.75)}#ballSel button .lockBadge{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:#234;color:#fff;font-size:.72em;line-height:1.35;vertical-align:2px}#ballSel button.shake{animation:lockShake .28s ease-in-out}@keyframes lockShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.unlockChip{display:inline-block;background:#234;color:#ffd34e;font-weight:900;border:2px solid #ffd34e;border-radius:999px;padding:3px 14px;margin:0 3px 6px;box-shadow:0 2px 0 #0006;animation:gradePop .55s cubic-bezier(.34,1.56,.64,1) both}@media (prefers-reduced-motion:reduce){#ballSel button.shake,.unlockChip{animation:none}}
 #ballSel{background:#ffffffcc;border-radius:20px;padding:5px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0003}#ballSel button{background:transparent;box-shadow:none}#ballSel button.on{background:#ffd34e;box-shadow:0 2px 0 #0003}button:focus-visible{outline:3px solid #2a6fd8;outline-offset:2px}
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ<span id="loadDots">…</span><div id="loadBar"><i></i></div></div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
@@ -526,8 +527,23 @@ const lookT=new THREE.Vector3(0,5,-20);let trail=null,trailPts=[];let launchAt=0
 const BALL_R=5.5,START=new CANNON.Vec3(0,BALL_R,30);
 const BALL_TYPES={normal:{r:5.5,mass:7000,color:0x2a2f9e,label:'通常球',desc:'通常球：バランス型'},iron:{r:4.2,mass:14000,color:0x555c66,label:'鉄球',desc:'鉄球：重くてまっすぐ貫通！'},bomb:{r:5,mass:5000,color:0x222222,label:'爆弾',desc:'爆弾：当たった瞬間に大爆発！'}};
 let ballType='normal',bombArmed=false;
-document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(state!=='aim')return;ballType=btn.dataset.ball;document.querySelectorAll('#ballSel button').forEach(b=>b.classList.toggle('on',b===btn));newBall()});
-function newBall(){if(ball){safeRemoveBody(ball);scene.remove(ballMesh)}
+// 球の解放：ステージ（テーマ）ごとに鉄球=Aランク以上（2500億）／爆弾=Sランク（5000億）。解放状態はlocalStorageに保存し、
+// 既存プレイヤーは過去のステージ別ベスト（bb_best_<テーマ>）からも判定して引き継ぐ（点数・ランク基準は従来通り）
+const BALL_UNLOCK={iron:{need:2500,rank:'A'},bomb:{need:5000,rank:'S'}};
+function unlockStore(){try{const v=JSON.parse(localStorage.getItem('bb_unlocks')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}}
+function saveUnlockStore(v){try{localStorage.setItem('bb_unlocks',JSON.stringify(v))}catch(e){}}
+function themeBest(id){try{return +localStorage.getItem('bb_best_'+id)||0}catch(e){return 0}}
+function ballUnlocked(type,id){if(!BALL_UNLOCK[type])return true;const st=unlockStore();return !!(st[id]&&st[id][type])||themeBest(id)>=BALL_UNLOCK[type].need}
+function syncUnlocks(id){const st=unlockStore(),cur=st[id]||{};let changed=false;for(const type of Object.keys(BALL_UNLOCK)){if(!cur[type]&&themeBest(id)>=BALL_UNLOCK[type].need){cur[type]=true;changed=true}}if(changed){st[id]=cur;saveUnlockStore(st)}return cur}
+function refreshBallSel(){syncUnlocks(theme.id);if(!ballUnlocked(ballType,theme.id))ballType='normal';
+ document.querySelectorAll('#ballSel button').forEach(btn=>{const type=btn.dataset.ball,unlocked=ballUnlocked(type,theme.id),label=BALL_TYPES[type].label;
+  btn.classList.toggle('locked',!unlocked);btn.classList.toggle('on',type===ballType);btn.setAttribute('aria-disabled',unlocked?'false':'true');
+  btn.setAttribute('aria-label',unlocked?label:label+'（'+BALL_UNLOCK[type].rank+'ランクで解放）');
+  btn.innerHTML=unlocked?label:label+'<span class="lockBadge">🔒'+BALL_UNLOCK[type].rank+'</span>'})}
+document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(state!=='aim')return;
+ if(!ballUnlocked(btn.dataset.ball,theme.id)){btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');return}
+ ballType=btn.dataset.ball;refreshBallSel();newBall()});
+function newBall(){refreshBallSel();if(ball){safeRemoveBody(ball);scene.remove(ballMesh)}
  const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;
  ball=new CANNON.Body({mass:bt.mass,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(bt.r));ball.position.set(0,bt.r,30);ball.userData={kind:'ball'};world.addBody(ball);
  ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?24:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z};ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0)}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
@@ -601,9 +617,13 @@ const destroyedRatio=()=>buildings.length?buildings.filter(b=>b.destroyed).lengt
 const roundDone=()=>allDown()||throwNo>=3||(throwNo>=2&&destroyedRatio()<.9);
 function endRound(){if(state==='result')return;state='result';const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
  if(strike)award(STRIKE_BONUS,'STRIKEボーナス',0,0,0,0);else if(spare)award(SPARE_BONUS,'SPAREボーナス',0,0,0,0);shown=money;moneyEl.textContent=fmt(money);
+ const unlockBefore={iron:ballUnlocked('iron',theme.id),bomb:ballUnlocked('bomb',theme.id)};
  let prevBest=0;try{prevBest=+localStorage.getItem('bb_best')||0}catch(e){}const best=Math.max(money,prevBest);
  const tKey='bb_best_'+theme.id;let prevTBest=0;try{prevTBest=+localStorage.getItem(tKey)||0}catch(e){}const tBest=Math.max(money,prevTBest);
  try{localStorage.setItem('bb_best',best);localStorage.setItem(tKey,tBest)}catch(e){}
+ const newlyUnlocked=[];{const st=unlockStore(),cur=st[theme.id]||{};
+  for(const type of Object.keys(BALL_UNLOCK)){if(money>=BALL_UNLOCK[type].need){if(!unlockBefore[type])newlyUnlocked.push(type);cur[type]=true}}
+  st[theme.id]=cur;saveUnlockStore(st)}refreshBallSel();
  const agg={};for(const e of breakdown)agg[e.name]=(agg[e.name]||0)+e.add;
  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
  document.getElementById('breakdown').innerHTML=rows.length?'<div><b>被害額の内訳</b><span>最大 '+maxChainSeen+'連鎖</span></div>'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1].toFixed(1)+'億</b></div>').join(''):'';
@@ -615,7 +635,7 @@ function endRound(){if(state==='result')return;state='result';const n=buildings.
  if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=4000)unlock('1500','被害額4000億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=3000)unlock('nagoya','名古屋3000億');
  localStorage.setItem('bb_ach',JSON.stringify(got))}catch(e){}
  const achTotal=(()=>{try{return JSON.parse(localStorage.getItem('bb_ach')||'[]').length}catch(e){return 0}})();
- document.getElementById('resSub').innerHTML=(ach.length?ach.map(a=>'<span class="achChip">🏅 '+a+'</span>').join('')+'<br>':'')+'実績 '+achTotal+' / 5　この街のベスト '+fmt(tBest)+(prevTBest>0&&money>prevTBest?'（更新！）':'')+'<br>壊した建物 '+n+' / '+buildings.length+'（'+Math.round(n/buildings.length*100)+'%）<br>ベスト '+fmt(best)+(prevBest>0&&money>prevBest?'　<b style="color:#ffd400">自己ベスト更新！</b>':'');document.getElementById('res').style.display='flex';
+ document.getElementById('resSub').innerHTML=(newlyUnlocked.length?newlyUnlocked.map(type=>'<span class="unlockChip">'+(type==='bomb'?'💣':'⚫')+' '+BALL_TYPES[type].label+' 解放</span>').join('')+'<br>':'')+(ach.length?ach.map(a=>'<span class="achChip">🏅 '+a+'</span>').join('')+'<br>':'')+'実績 '+achTotal+' / 5　この街のベスト '+fmt(tBest)+(prevTBest>0&&money>prevTBest?'（更新！）':'')+'<br>壊した建物 '+n+' / '+buildings.length+'（'+Math.round(n/buildings.length*100)+'%）<br>ベスト '+fmt(best)+(prevBest>0&&money>prevBest?'　<b style="color:#ffd400">自己ベスト更新！</b>':'');document.getElementById('res').style.display='flex';
  rkMine=null;rkMode='first';rkSend.disabled=false;const savedName=lsGet('bb_name','');rkName.value=savedName;
  if(money>0&&savedName){rkForm.style.display='none';rkRename.style.display='inline-block';autoSubmit(savedName)}else{rkForm.style.display=money>0?'flex':'none';rkRename.style.display='none';rkShow()}
  if(spare){spareFx()}
@@ -710,5 +730,5 @@ const dbg=document.createElement('div');dbg.style.cssText='position:fixed;left:4
 addEventListener('error',e=>{dbg.textContent='E:'+(e.message||'')+' '+(e.lineno||'')});addEventListener('unhandledrejection',e=>{dbg.textContent='R:'+(e.reason&&e.reason.message||e.reason)});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume()});
 renderer.setAnimationLoop(step);
-window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*MUL_MAX+tanks.length*TANK_AWARD*FEVER_MUL+STRIKE_BONUS*FEVER_MUL)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
+window.__bb={get theme(){return theme.id},setTheme(id){layout(id);newBall()},reset(){money=0;throwNo=0;shown=0;moneyEl.textContent='0円';layout();newBall()},get totalValue(){return Math.round(buildings.reduce((a,b)=>a+b.value,0))},get theory(){return Math.round(buildings.reduce((a,b)=>a+b.value,0)*MUL_MAX+tanks.length*TANK_AWARD*FEVER_MUL+STRIKE_BONUS*FEVER_MUL)},get maxChain(){return Math.max(...buildings.map(b=>b.chain))},get ballType(){return ballType},get unlocks(){return{iron:ballUnlocked('iron',theme.id),bomb:ballUnlocked('bomb',theme.id)}},get ndc(){const v=new THREE.Vector3(ball.position.x,ball.position.y,ball.position.z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2)]},boom(){if(tanks[0])pendingBooms.push(tanks[0])},sim(sec){for(let i=0;i<sec*60;i++)tick(1/60);cam(.016);renderer.render(scene,camera)},get s(){return{boom:tanks.filter(t=>t.exploded).length,state,money,throwNo,down:buildings.filter(b=>b.destroyed).length,n:buildings.length,ball:ball&&[ball.position.x,ball.position.z]}},throwBall(vx,vy,curve){state==='aim'&&(pts.length=0,pts.push({x:300,y:500,t:performance.now()-100},{x:300+vx*.05,y:500+vy*.05,t:performance.now()}),launch(curve))},world,buildings};
 </script></body></html>
