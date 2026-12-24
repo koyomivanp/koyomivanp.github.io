@@ -4,9 +4,9 @@
 (() => {
   "use strict";
 
-  const MAX_ALLIES = 10;   // 1回で出せる味方の数（合体しても戻らない）
-  const LAST_WAVE = 10;
-  const FAIL_RATIO = 0.25; // 文字がこれだけ壊れたら負け
+  const MAX_ALLIES = 7;    // 1回で出せる味方の数（合体しても戻らない）
+  const LAST_WAVE = 12;
+  const FAIL_RATIO = 0.18; // 重要度で重み付けした文字がこれだけ壊れたら負け
   const CELL = 48;         // 文字の当たり判定に使う格子の大きさ
 
   const COLOR = {
@@ -21,6 +21,11 @@
     scout: { r: 13, hp: 4, speed: 75, rate: 1.4, range: 300, barrels: [{ off: 0, len: 1.8, w: 0.8 }], shot: { r: 4, speed: 300, dmg: 1, pierce: 1 } },
     twin: { r: 17, hp: 8, speed: 58, rate: 1.6, range: 300, barrels: [{ off: -0.42, len: 1.7, w: 0.62 }, { off: 0.42, len: 1.7, w: 0.62 }], shot: { r: 4, speed: 300, dmg: 1, pierce: 1 } },
     heavy: { r: 25, hp: 20, speed: 36, rate: 2.6, range: 340, barrels: [{ off: 0, len: 1.9, w: 1.05 }], shot: { r: 8, speed: 240, dmg: 3, pierce: 4 } },
+    shield: { r: 20, hp: 16, speed: 44, rate: 1.9, range: 320, barrels: [{ off: 0, len: 1.7, w: 0.9 }], shot: { r: 5, speed: 320, dmg: 1.5, pierce: 2 } },
+    sniper: { r: 14, hp: 7, speed: 48, rate: 2.3, range: 560, barrels: [{ off: 0, len: 2.6, w: 0.55 }], shot: { r: 4, speed: 720, dmg: 2, pierce: 3 } },
+    splitter: { r: 19, hp: 11, speed: 62, rate: 1.5, range: 300, barrels: [{ off: 0, len: 1.6, w: 0.75 }], shot: { r: 4, speed: 330, dmg: 1, pierce: 1 } },
+    thief: { r: 13, hp: 6, speed: 112, rate: 2.8, range: 260, barrels: [{ off: 0, len: 1.4, w: 0.6 }], shot: { r: 4, speed: 360, dmg: 1, pierce: 2 } },
+    boss: { r: 42, hp: 150, speed: 27, rate: 1.35, range: 430, barrels: [{ off: -0.55, len: 1.8, w: 0.8 }, { off: 0, len: 2.1, w: 1.05 }, { off: 0.55, len: 1.8, w: 0.8 }], shot: { r: 7, speed: 330, dmg: 2.5, pierce: 4 } },
   };
 
   const ring = (n, len, w, from = 0) => [...Array(n)].map((_, i) => ({ a: from + (i * Math.PI * 2) / n, off: 0, len, w }));
@@ -73,15 +78,15 @@
     G = {
       chars, restore, canvas, ctx: canvas.getContext("2d"), hud,
       enemies: [], allies: [], bullets: [], fx: [],
-      wave: 0, queue: [], spawnT: 0, waveT: 2.2, used: 0, kills: 0, broken: 0, total: 0,
+      wave: 0, queue: [], spawnT: 0, waveT: 2.2, used: 0, kills: 0, broken: 0, total: 0, placeT: 0, repairAt: 5, shieldT: 0,
       over: null, last: performance.now(), measureT: 2, hudT: 0, drag: null, press: null, touchAt: 0,
     };
     measure();
-    G.total = G.chars.filter((c) => !c.skip).length || 1;
+    G.total = G.chars.filter((c) => !c.skip).reduce((sum, c) => sum + c.weight, 0) || 1;
     resize();
     bind();
     setButtons("撤退");
-    banner("戦車発進！", "右クリックで味方を置こう（スマホは長押し）");
+    banner("活字防衛線", "重要な文字ほど狙われる。右クリックで味方を置こう（スマホは長押し）");
     updateHud();
     G.raf = requestAnimationFrame(loop);
   }
@@ -134,6 +139,9 @@
     const chars = [];
     const restore = [];
     for (const node of nodes) {
+      const parent = node.parentElement;
+      const important = parent && parent.closest("h1, h2, h3, .logo, .tag, .btn, .skills-label");
+      const weight = important ? 4 : /[！？。]/.test(node.nodeValue) ? 2 : 1;
       const wrapper = document.createElement("span");
       wrapper.className = "tank-text";
       let space = "";
@@ -150,7 +158,7 @@
         el.className = "tank-ch";
         el.textContent = ch;
         wrapper.append(el);
-        chars.push({ el, ch, alive: true, skip: false, x: 0, y: 0, w: 0, h: 0 });
+        chars.push({ el, ch, alive: true, skip: false, x: 0, y: 0, w: 0, h: 0, weight, important: !!important });
       }
       if (space) wrapper.append(space);
       node.replaceWith(wrapper);
@@ -193,12 +201,29 @@
     return null;
   }
 
+  function punctuationEffect(c) {
+    const x = c.x + c.w / 2, y = c.y + c.h / 2;
+    if (c.ch === "！" || c.ch === "!") {
+      label(x, y - 24, "！爆発", "#ffd166");
+      explode(x, y, 92, 7);
+    } else if (c.ch === "？" || c.ch === "?") {
+      label(x, y - 24, "？混乱", "#a5f3fc");
+      for (const e of G.enemies) {
+        if (Math.hypot(e.x - x, e.y - y) < 190) { e.strafe *= -1; e.fireT += 1.2; e.retarget = 0; }
+      }
+    } else if (c.ch === "。") {
+      label(x, y - 24, "。結界", "#c4b5fd");
+      G.shieldT = Math.max(G.shieldT, 4);
+    }
+  }
+
   function breakChar(c, vx, vy) {
     c.alive = false;
     const cs = getComputedStyle(c.el);
     const fill = cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color ? cs.webkitTextFillColor : cs.color;
     c.el.style.visibility = "hidden";
-    G.broken++;
+    G.broken += c.weight;
+    punctuationEffect(c);
     const sp = Math.hypot(vx, vy) || 1;
     G.fx.push({
       kind: "ch", ch: c.ch, x: c.x + c.w / 2, y: c.y + c.h / 2,
@@ -296,8 +321,9 @@
     const t = e.touches[0];
     if (G.drag) {
       e.preventDefault();
-      G.drag.a.x = t.pageX + G.drag.dx;
-      G.drag.a.y = t.pageY + G.drag.dy;
+      const k = Math.max(0.22, 1 - G.drag.a.tier * 0.09);
+      G.drag.a.x += (t.pageX + G.drag.dx - G.drag.a.x) * k;
+      G.drag.a.y += (t.pageY + G.drag.dy - G.drag.a.y) * k;
       G.drag.moved = true;
       return;
     }
@@ -354,6 +380,11 @@
       label(x, y - 30, "もう出せない！", "#ff8fa3");
       return;
     }
+    if (G.placeT > 0) {
+      label(x, y - 30, "配置準備中…", "#fbbf24");
+      return;
+    }
+    G.placeT = 0.85;
     G.used++;
     const a = makeAlly(x, y, 1, "single");
     G.allies.push(a);
@@ -463,32 +494,40 @@
   // ---- 敵 ----
 
   function makeWave(n) {
-    const count = Math.min(3 + n * 2, 24);
+    if (n === LAST_WAVE) return ["boss", "shield", "sniper", "thief", "splitter", "twin", "thief", "shield"];
+    const count = Math.min(4 + n * 2, 26);
     const list = [];
     for (let i = 0; i < count; i++) {
       const r = Math.random();
-      list.push(n >= 3 && r < 0.08 + 0.03 * n ? "heavy" : n >= 2 && r < 0.45 ? "twin" : "scout");
+      if (n >= 6 && r < 0.10) list.push("thief");
+      else if (n >= 5 && r < 0.20) list.push("splitter");
+      else if (n >= 4 && r < 0.30) list.push("sniper");
+      else if (n >= 3 && r < 0.42) list.push("shield");
+      else if (n >= 3 && r < 0.55) list.push("heavy");
+      else if (n >= 2 && r < 0.78) list.push("twin");
+      else list.push("scout");
     }
     return list;
   }
 
   function spawnEnemy(type) {
     const T = ENEMY[type];
-    const side = ["top", "left", "right"][(Math.random() * 3) | 0];
+    const sides = G.wave >= 4 ? ["top", "left", "right", "bottom"] : ["top", "left", "right"];
+    const side = sides[(Math.random() * sides.length) | 0];
     const vw = innerWidth, vh = innerHeight;
     let x, y;
-    if (side === "top") {
+    if (side === "top" || side === "bottom") {
       x = scrollX + 40 + Math.random() * (vw - 80);
-      y = scrollY - T.r * 2;
+      y = side === "top" ? scrollY - T.r * 2 : scrollY + vh + T.r * 2;
     } else {
       x = side === "left" ? scrollX - T.r * 2 : scrollX + vw + T.r * 2;
       y = scrollY + 90 + Math.random() * Math.max(40, vh - 200);
     }
-    const hp = T.hp * (1 + 0.06 * (G.wave - 1));
+    const hp = T.hp * (1 + 0.11 * (G.wave - 1));
     G.enemies.push({
       type, x, y, r: T.r, hp, maxhp: hp, angle: Math.PI / 2, hit: 0,
       fireT: 1 + Math.random(), retarget: 0, target: null,
-      stand: 140 + Math.random() * 110, strafe: Math.random() < 0.5 ? -1 : 1,
+      stand: type === "sniper" ? 330 + Math.random() * 90 : type === "thief" ? 55 + Math.random() * 45 : 140 + Math.random() * 110, strafe: Math.random() < 0.5 ? -1 : 1, speedScale: 1 + 0.025 * (G.wave - 1),
     });
   }
 
@@ -519,13 +558,14 @@
       e.target = null;
       return;
     }
-    let best = null, bestD = Infinity;
-    for (let i = 0; i < 8; i++) {
+    let best = null, bestScore = Infinity;
+    for (let i = 0; i < 14; i++) {
       const c = pool[(Math.random() * pool.length) | 0];
       const d = Math.hypot(c.x - e.x, c.y - e.y);
-      if (d < bestD) {
+      const score = d / (c.weight * (e.type === "boss" || e.type === "thief" ? 2.2 : 1));
+      if (score < bestScore) {
         best = c;
-        bestD = d;
+        bestScore = score;
       }
     }
     e.target = { kind: "char", c: best };
@@ -551,10 +591,11 @@
       mx = (-dx / d) * 0.6;
       my = (-dy / d) * 0.6;
     }
-    mx += (-dy / d) * e.strafe * 0.35;
-    my += (dx / d) * e.strafe * 0.35;
-    e.x += mx * T.speed * dt;
-    e.y += my * T.speed * dt;
+    const flank = e.type === "thief" ? 0.15 : 0.48;
+    mx += (-dy / d) * e.strafe * flank;
+    my += (dx / d) * e.strafe * flank;
+    e.x += mx * T.speed * e.speedScale * dt;
+    e.y += my * T.speed * e.speedScale * dt;
     if (Math.random() < dt * 0.15) e.strafe *= -1;
 
     e.fireT -= dt;
@@ -609,6 +650,10 @@
       }
       const c = charAt(b.x, b.y, b.r);
       if (c) {
+        if (G.shieldT > 0) {
+          sparks(b.x, b.y, 5, "#c4b5fd");
+          return false;
+        }
         breakChar(c, b.vx, b.vy);
         if (--b.pierce <= 0) return false;
       }
@@ -623,7 +668,13 @@
         explode(b.x, b.y, b.blast, b.dmg);
         return false;
       }
-      e.hp -= b.dmg;
+      let dmg = b.dmg;
+      if (e.type === "shield" || e.type === "boss") {
+        const incoming = Math.atan2(-b.vy, -b.vx);
+        let diff = Math.abs(((incoming - e.angle + Math.PI) % (Math.PI * 2)) - Math.PI);
+        if (diff < 0.85) { dmg *= e.type === "boss" ? 0.45 : 0.25; label(e.x, e.y - e.r - 12, "盾！", "#fda4af"); }
+      }
+      e.hp -= dmg;
       e.hit = 0.1;
       sparks(b.x, b.y, 3, COLOR.allyShot);
       (b.hits ||= []).push(e);
@@ -644,8 +695,35 @@
     }
   }
 
+  function repairText(n) {
+    const broken = G.chars.filter((c) => !c.alive && !c.skip);
+    for (let i = 0; i < Math.min(n, broken.length); i++) {
+      const c = broken[(Math.random() * broken.length) | 0];
+      if (!c.alive) {
+        c.alive = true;
+        c.el.style.visibility = "";
+        G.broken = Math.max(0, G.broken - c.weight);
+        label(c.x, c.y - 18, "修復", "#4ade80");
+      }
+    }
+    if (broken.length) measure();
+  }
+
   function killEnemy(e) {
     G.kills++;
+    if (e.type === "splitter") {
+      for (let i = 0; i < 2; i++) {
+        spawnEnemy("scout");
+        const child = G.enemies[G.enemies.length - 1];
+        child.x = e.x + (i ? 24 : -24); child.y = e.y + (i ? 12 : -12); child.hp = child.maxhp *= 0.7;
+      }
+      label(e.x, e.y - e.r - 14, "分裂！", "#fda4af");
+    }
+    if (G.kills >= G.repairAt) {
+      G.repairAt += 6;
+      repairText(4);
+      label(e.x, e.y - e.r - 30, "文章修復 +4", "#4ade80");
+    }
     G.fx.push({ kind: "ring", x: e.x, y: e.y, r: e.r, R: e.r * 2.6, life: 0.5, max: 0.5, color: COLOR.enemy });
     sparks(e.x, e.y, 16, "#ffb020");
   }
@@ -702,7 +780,7 @@
         <b data-k="wave"></b><span data-k="kills"></span><span data-k="dmg"></span><span data-k="allies"></span>
         <button type="button" class="tank-quit">撤退</button>
       </div>
-      <div class="tank-hint">右クリックで味方を置く（スマホは長押し）・味方をドラッグで重ねると合体・味方の弾は文字をすり抜ける</div>`;
+      <div class="tank-hint">右クリックで味方を置く（スマホは長押し）・重要な文字ほど狙われる・！は爆発、？は混乱、 。は結界・撃破で文章修復</div>`;
     root.querySelector(".tank-quit").addEventListener("click", stop);
     const bannerEl = document.createElement("div");
     bannerEl.className = "tank-banner tank-ui";
@@ -716,7 +794,7 @@
     h.kills.textContent = `撃破 ${G.kills}`;
     h.dmg.textContent = `被害 ${((G.broken / G.total) * 100).toFixed(1)}%`;
     h.dmg.classList.toggle("danger", G.broken / G.total > FAIL_RATIO * 0.7);
-    h.allies.textContent = `味方 あと${MAX_ALLIES - G.used}体`;
+    h.allies.textContent = `味方 あと${MAX_ALLIES - G.used}体${G.placeT > 0 ? "・配置準備中" : ""}${G.shieldT > 0 ? "・結界中" : ""}`;
   }
 
   function banner(big, sub, final) {
@@ -766,6 +844,8 @@
       G.measureT = 2;
     }
 
+    G.placeT = Math.max(0, G.placeT - dt);
+    G.shieldT = Math.max(0, G.shieldT - dt);
     if (!G.over) waves(dt);
     G.allies.forEach((a) => updateAlly(a, dt));
     G.enemies.forEach((e) => updateEnemy(e, dt));
@@ -794,7 +874,7 @@
       G.spawnT -= dt;
       if (G.spawnT <= 0) {
         spawnEnemy(G.queue.shift());
-        G.spawnT = 0.7;
+        G.spawnT = Math.max(0.32, 0.72 - G.wave * 0.035);
       }
       return;
     }
@@ -866,7 +946,12 @@
     for (const e of G.enemies) {
       if (!vis(e.x, e.y, e.r * 3)) continue;
       for (const b of ENEMY[e.type].barrels) barrel(ctx, e.x, e.y, e.angle, { a: 0, ...b }, e.r);
-      circle(ctx, e.x, e.y, e.r, e.hit > 0 ? "#fff" : COLOR.enemy, COLOR.enemyLine, 3);
+      const enemyColor = { shield: "#fb7185", sniper: "#c084fc", splitter: "#fb923c", thief: "#facc15", boss: "#ef4444" }[e.type] || COLOR.enemy;
+      circle(ctx, e.x, e.y, e.r, e.hit > 0 ? "#fff" : enemyColor, COLOR.enemyLine, 3);
+      if (e.type === "shield" || e.type === "boss") {
+        ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 5, e.angle - 0.85, e.angle + 0.85); ctx.stroke(); ctx.restore();
+      }
       hpBar(ctx, e.x, e.y + e.r + 8, e.r, e.hp / e.maxhp, "#ff8fa3");
     }
 
