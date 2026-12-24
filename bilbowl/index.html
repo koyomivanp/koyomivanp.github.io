@@ -498,6 +498,11 @@ function layout(forceTheme){
   placed.push({x,z,r:1.6});dressProp(addBuilding(x,z,{w:pw,d:pw,h:ph,name:kind,color:pc,tex:()=>stripeTex('#ffffff','#cccccc',3),value:1,massK:.25,tiltTh:18,dispTh:3,noSplit:true}),kind);placedProps++}
  for(const b of buildings)b.value=Math.round(b.value*VAL_K*100)/100;
  goldenPin();
+ // 名古屋以外の街も静止から始める（2026-12-25夜間）：回転した建物の角が近接配置で
+ // わずかに触れていると、投げる前にじわじわ倒れることがあるため、全ボディを眠らせる。
+ // 球・爆風・連鎖の押し込みでは wakeUp される（名古屋で確認済みの方式）。
+ for(const b of buildings){b.body.velocity.set(0,0,0);b.body.angularVelocity.set(0,0,0);b.body.sleep()}
+ for(const t of tanks){t.body.velocity.set(0,0,0);t.body.angularVelocity.set(0,0,0);t.body.sleep()}
 }
 
 // 金ピンビル：毎回ランダムな1棟が金色で高額。運ゲー要素
