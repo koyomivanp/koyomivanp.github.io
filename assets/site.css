@@ -1105,3 +1105,9 @@ footer { border-top: 1px solid var(--line); }
   .hero-stats { grid-column: 1; grid-row: 2; }
   .hero-visual { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
+
+/* ---- 2026-12-25 portfolio 97: heading overlap fix ---- */
+@media (min-width: 901px) {
+  .hero { grid-template-columns: minmax(max-content, 1.2fr) .98fr; column-gap: 32px; }
+  .hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.6rem); }
+}
