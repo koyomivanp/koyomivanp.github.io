@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=5">
+  <link rel="stylesheet" href="assets/site.css?v=6">
 </head>
 <body id="top">
   <a class="skip-link" href="#projects">制作実績へ移動</a>
@@ -40,32 +40,29 @@
         <a href="#projects">Works</a>
         <a href="blog.html">Blog</a>
         <a href="#contact">Contact</a>
-        <button type="button" class="nav-tank" data-tank-start>戦車発進！</button>
         <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="nav-cta" target="_blank" rel="noopener noreferrer">Play Demo</a>
       </div>
     </nav>
 
     <header class="hero">
       <div class="hero-copy">
-        <div class="eyebrow">Game Dev × Visual</div>
-        <h1>ゲームを作る。<br>必要な<span class="accent">絵</span>も描く。</h1>
-        <p class="lead">大島橙也 — ゲームの企画と実装、キャラクターやUIのビジュアル、AIエージェントと回す制作ツールまで一人で仕上げるクリエイター。遊べるデモと、実際に使っているツールを公開しています。</p>
+        <div class="eyebrow">2028年卒 · ゲーム企画・IT志望</div>
+        <h1><span class="h1-line">ゲームを作る。</span><span class="h1-line">必要な<span class="accent">絵</span>も描く。</span></h1>
+        <p class="lead">大島橙也 — 名古屋市立大学経済学部の学生です。個人ゲーム開発を中心に、企画から実装、キャラクターやUIのビジュアルまで一人で仕上げ、AIエージェントと回して「遊べる形」まで持っていくのが強みです。</p>
         <div class="hero-actions">
           <a href="#projects" class="btn btn-primary">制作実績を見る</a>
-          <a href="blog.html" class="btn btn-ghost">ブログ一覧を見る</a>
           <a href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">帰巣本能を遊ぶ</a>
-          <button type="button" class="btn btn-tank" data-tank-start>戦車発進！</button>
         </div>
         <div class="hero-profile">
           <img src="profile.jpg" alt="" aria-hidden="true">
           <div>
             <div class="name">大島 橙也 / Touya Oshima</div>
-            <div class="role">Student · Game &amp; Visual Creator</div>
+            <div class="role">名古屋市立大学 経済学部 · 2028年卒</div>
           </div>
         </div>
       </div>
         <ul class="hero-stats" aria-label="制作実績の概要">
-          <li><strong>22</strong><span>Works</span></li>
+          <li><strong>13</strong><span>Works</span></li>
           <li><strong>Playable</strong><span>Browser demos</span></li>
           <li><strong>AI × Visual</strong><span>Build / Draw / Think</span></li>
         </ul>
@@ -83,7 +80,7 @@
 
     <section class="skills-strip reveal" aria-label="制作で使っている技術">
       <div class="skills-inner">
-        <span class="skills-label">制作で使っている技術</span>
+        <span class="skills-label">言語・エンジン</span>
         <ul class="skills-list">
           <li>Unity / Godot</li>
           <li>Three.js</li>
@@ -91,15 +88,19 @@
           <li>Python</li>
           <li>Java</li>
         </ul>
-        <span class="skills-label">AIと一緒に作る道具</span>
+        <span class="skills-label">サービス</span>
         <ul class="skills-list">
-          <li>Claude Code</li>
-          <li>MCP</li>
-          <li>Claude API</li>
           <li>Chrome Extension</li>
           <li>Google Apps Script</li>
           <li>Cloudflare Workers</li>
           <li>GitHub Actions</li>
+          <li>Supabase</li>
+        </ul>
+        <span class="skills-label">AIの使い方</span>
+        <ul class="skills-list">
+          <li>Claude Code</li>
+          <li>MCP</li>
+          <li>Claude API</li>
         </ul>
       </div>
     </section>
@@ -245,20 +246,7 @@
           </div>
         </article>
 
-        <article class="project-card reveal">
-          <div class="card-thumb thumb-screenshot">
-            <img src="assets/survival-screenshot.jpg" alt="サバイバル系 2D アクション — 敵に囲まれたプレイ画面" loading="lazy">
-          </div>
-          <div class="card-body">
-            <span class="tag game">Game · Playable</span>
-            <h3>サバイバル系 2D アクション</h3>
-            <p>大量の敵を自動射撃でなぎ倒すサバイバルアクション。Java（Swing）で制作し、ポートフォリオ用に Canvas 版のブラウザデモも公開しています。ブラウザですぐ遊べます。</p>
-            <div class="card-links">
-              <a href="vampiresurvivors/index.html" class="btn btn-primary">Web デモをプレイ →</a>
-            </div>
-          </div>
-        </article>
-
+        
         <article class="project-card reveal">
           <div class="card-thumb thumb-screenshot">
             <img src="assets/moji-othello-screenshot.png" alt="文字オセロ — プレイ画面" loading="lazy">
@@ -273,46 +261,9 @@
           </div>
         </article>
 
-        <article class="project-card reveal">
-          <div class="card-thumb thumb-screenshot">
-            <img src="assets/kiewado-screenshot.png" alt="キエワード — プレイ画面" loading="lazy">
-          </div>
-          <div class="card-body">
-            <span class="tag dev">Godot 4 · Prototype</span>
-            <h3>キエワード</h3>
-            <p>3×3 の木製ボードで寿命付きひらがなを交互に配置。実在語の3連ラインとマス所有権で即勝利する、1対1の超速ワードボドゲ。モバイル向け UI と CPU AI を検証中。</p>
-          </div>
-        </article>
-
-        <article class="project-card reveal">
-          <div class="card-thumb thumb-screenshot">
-            <img src="assets/photo-pdf-screenshot.jpg" alt="写真PDF — 写真を並べて順番を変える画面" loading="lazy">
-          </div>
-          <div class="card-body">
-            <span class="tag dev">Web · Expo</span>
-            <h3>写真PDF</h3>
-            <p>カメラロールの写真を A4 PDF にまとめるツール。Web 版（ブラウザ完結）と Expo モバイル版の両方を実装。並べ替え・端末保存・共有に対応。</p>
-            <div class="card-links">
-              <a href="photo-pdf/" class="btn btn-primary">Web 版を試す →</a>
-              <a href="https://github.com/koyomivanp/photo-to-pdf" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">GitHub →</a>
-            </div>
-          </div>
-        </article>
-
-        <article class="project-card reveal">
-          <div class="card-thumb thumb-screenshot">
-            <img src="assets/md-pdf-screenshot.jpg" alt="Markdown → PDF — エディタとプレビューの画面" loading="lazy">
-          </div>
-          <div class="card-body">
-            <span class="tag dev">Web · Utility</span>
-            <h3>Markdown → PDF</h3>
-            <p>Markdown をブラウザ上で PDF に変換するシンプルな Web ツール。クライアント完結で、原稿執筆から出力までを一画面で完結。</p>
-            <div class="card-links">
-              <a href="https://md-pdf-maker.netlify.app/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">Live Site →</a>
-            </div>
-          </div>
-        </article>
-
+        
+        
+        
         <article class="project-card reveal">
           <div class="card-thumb thumb-screenshot">
             <img src="assets/shukatsu-desk-thumb.jpg" alt="就活デスク — スマホで見る管理画面。承認待ち・次の予定・選考の状況が並ぶ" loading="lazy">
@@ -339,22 +290,8 @@
           </div>
         </article>
 
-        <article class="project-card compact reveal">
-          <div class="card-body">
-            <span class="tag dev">Cloudflare Workers · D1 · Discord Bot · 未公開</span>
-            <h3>ルルステ厳選くん</h3>
-            <p>スプラトゥーン3 の X マッチで、好きなステージの組み合わせが来る時間帯だけを Discord の DM で知らせる bot。ステージに S〜D と NG の好みを付けると、組み合わせを点数にして「どこから上を知らせるか」を選べます。設定ページとまとめ通知・開始前の通知まで、手元で動かして確かめています。</p>
-          </div>
-        </article>
-
-        <article class="project-card compact reveal">
-          <div class="card-body">
-            <span class="tag dev">Claude Code · Agent · 自動化</span>
-            <h3>自分用の AI デスク</h3>
-            <p>Claude Code のスキルと定期実行のルーチンに、スマホで見る非公開の管理画面を組み合わせた自分用ツール群。作っているゲームの進み具合と次の一手をまとめる「ゲームデスク」、X の投稿案の承認と予約を回す「X デスク」、東海のイベントやゲームの話題を毎朝集める「朝のまとめ」など。外に出る操作は、必ず画面で○を押してから進む作りにしています。</p>
-          </div>
-        </article>
-
+        
+        
         <article class="project-card compact reveal">
           <div class="card-body">
             <span class="tag dev">Chrome Extension · Apps Script · AI Agent</span>
@@ -363,15 +300,7 @@
           </div>
         </article>
 
-        <!-- 問題道場の席。作品として出せるようになったら、リンクを足して「準備中」を外す -->
-        <article class="project-card compact reveal">
-          <div class="card-body">
-            <span class="tag dev">Web · Study Tool · 準備中</span>
-            <h3>問題道場</h3>
-            <p>授業の復習用に作っている、穴埋め・計算・論述の問題集。正答率の記録、問題の編集、PC とスマホの同期に対応。作品として公開できるよう準備中です。</p>
-          </div>
-        </article>
-
+        
         <article class="project-card compact reveal">
         <div class="card-body">
           <span class="tag dev">Web · Prototype · 未公開</span>
@@ -387,21 +316,7 @@
           <h3>Story, Visual &amp; Research</h3>
         </div>
 
-        <!-- 期間限定公開: 感想が集まったら外す -->
-        <article class="project-card reveal">
-          <div class="card-thumb thumb-screenshot">
-            <img src="assets/kinosei-poster.png" alt="きのせい — タイトルと、傷の入った年輪" loading="lazy">
-          </div>
-          <div class="card-body">
-            <span class="tag game">Short Story · 期間限定公開</span>
-            <h3>きのせい</h3>
-            <p>悩みの種が心で発芽すると、人は木になる。制作中の 3D アクションゲームの原案として書いた短編。設定は自分で考え、本文は Claude が執筆。感想を集めるため、期間限定で公開しています。</p>
-            <div class="card-links">
-              <a href="https://claude.ai/artifact/8s3dnupmCnthfTGU7mSjWk" class="btn btn-primary" target="_blank" rel="noopener noreferrer">読む →</a>
-            </div>
-          </div>
-        </article>
-
+        
         <article class="project-card reveal">
           <div class="card-thumb thumb-art">
             <img src="etna.jpg" alt="『ディスガイア』シリーズのエトナのファンアート" loading="lazy" class="char-focus-face">
@@ -449,6 +364,9 @@
     </section>
 
     <footer>
+      <div class="footer-tank">
+        <button type="button" class="btn btn-tank" data-tank-start>戦車発進！</button>
+      </div>
       <div class="footer-links">
         <a href="iai-duel/">居合デュエル</a>
         <a href="imomushi-hockey/">芋虫ホッケー</a>

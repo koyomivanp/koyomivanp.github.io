@@ -23,8 +23,8 @@
     nav a { color:var(--muted); text-decoration:none; margin-left:28px; font-size:.88rem; font-family:Outfit,sans-serif; }
     nav a:hover { color:var(--text); }
     .wrap { padding:120px 20px 60px; max-width:820px; margin:0 auto; min-height:100vh; }
-    h1 { font-size:2.2rem; font-weight:900; text-align:center; margin-bottom:8px; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-    .lead { text-align:center; color:var(--muted); margin-bottom:40px; font-size:.95rem; }
+    h1 { font-size:2.2rem; font-weight:900; text-align:left; margin-bottom:8px; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .lead { text-align:left; color:var(--muted); margin-bottom:40px; font-size:.95rem; }
     .post { display:grid; grid-template-columns:6.5em 1fr auto; gap:14px; align-items:baseline; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; margin-bottom:10px; color:var(--text); text-decoration:none; transition:border-color .2s; }
     .post:hover { border-color:var(--art); }
     .d { color:var(--muted); font-family:Outfit,sans-serif; font-size:.85rem; }
@@ -32,6 +32,11 @@
     .s { font-size:.72rem; padding:2px 10px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
     .s.k { color:var(--game); } .s.i { color:#38bdf8; }
     @media (max-width:600px) { .post { grid-template-columns:1fr; gap:4px; } .s { justify-self:start; } }
+    .featured { margin-bottom:36px; }
+    .featured h2 { font-size:1.15rem; font-weight:900; margin-bottom:14px; }
+    .featured .post { border-color:rgba(245,158,11,.45); }
+    .featured .desc { display:block; color:var(--muted); font-size:.86rem; font-weight:400; margin-top:2px; }
+    .all-head { font-size:1.15rem; font-weight:900; margin-bottom:14px; }
   </style>
 </head>
 <body>
@@ -42,6 +47,15 @@
   <main class="wrap">
     <h1>Blog</h1>
     <p class="lead">ゼミのブログに書いた記事の一覧（27本）。リンク先で読めます。</p>
+    <section class="featured">
+      <h2>仕事につながる記事</h2>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-tokai-strike/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">街にボウリングの玉を投げ込むゲーム「倒壊ストライク」を作っている<span class="desc">街サイズのボーリングという企画と、物理で壊す気持ちよさの作り方。</span></span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-muse-claude/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">Muse×Claudeが思いのほか便利だった<span class="desc">複数のAIエージェントに役割を分けて制作を回す実践メモ。</span></span><span class="s k">KKLab ブログ</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4702" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-18</span><span class="t">AIエージェントアプリを作成<span class="desc">AIエージェントを自分用のアプリとして形にした制作記録。</span></span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4642" target="_blank" rel="noopener noreferrer"><span class="d">2026-11-04</span><span class="t">AIゲーム制作１<span class="desc">AIと一緒にゲームを作り始めた頃の試行錯誤。</span></span><span class="s i">Idea Markets</span></a>
+      <a class="post" href="https://ideamarkets.info/archives/4607" target="_blank" rel="noopener noreferrer"><span class="d">2026-10-28</span><span class="t">部活の会計を楽々にしちゃうアプリ！<span class="desc">部活の割り勘・精算を自動化した、実利用アプリの紹介。</span></span><span class="s i">Idea Markets</span></a>
+    </section>
+    <h2 class="all-head">記事一覧</h2>
     <div>
       <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-tokai-strike/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">街にボウリングの玉を投げ込むゲーム「倒壊ストライク」を作っている</span><span class="s k">KKLab ブログ</span></a>
       <a class="post" href="https://kklab.mobi/kklab-blog/blog/2026-12-17-muse-claude/" target="_blank" rel="noopener noreferrer"><span class="d">2026-12-17</span><span class="t">Muse×Claudeが思いのほか便利だった</span><span class="s k">KKLab ブログ</span></a>
