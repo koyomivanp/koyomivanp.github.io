@@ -1065,3 +1065,34 @@ footer { border-top: 1px solid var(--line); }
   .hero-actions .btn { flex: 1 1 calc(50% - 6px); }
   .hero .lead { font-size: .98rem; }
 }
+
+/* ---- 2026-12-25 portfolio 95 ---- */
+.skills-inner { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; }
+.skills-label { flex: 0 0 auto; }
+.skills-list { flex: 1 1 100%; }
+@media (min-width: 901px) {
+  .skills-inner { display: grid; grid-template-columns: auto 1fr; row-gap: 14px; }
+  .skills-list { flex: none; }
+  .hero h1 { margin-bottom: 26px; }
+  .hero .lead { margin-top: 4px; }
+}
+.pencase-flow { display: flex; align-items: stretch; gap: 8px; margin-top: 14px; }
+.pf-step { flex: 1; border: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.pf-step strong { color: var(--p5-red); font-size: .95rem; }
+.pf-step span { font-size: .82rem; line-height: 1.5; }
+.pf-arrow { align-self: center; color: var(--p5-red); font-weight: 900; }
+@media (max-width: 480px) {
+  nav { padding-inline: 12px; }
+  nav .logo { font-size: .95rem; letter-spacing: .04em; white-space: nowrap; }
+  nav .links { gap: 10px; }
+  nav .links a { font-size: .8rem; letter-spacing: .04em; white-space: nowrap; }
+  nav .nav-cta { display: none; }
+  .hero-actions .btn { flex: 1 1 100%; text-align: center; }
+  .hero-profile .name, .hero-profile .role { word-break: keep-all; }
+  .pencase-flow { flex-direction: column; }
+  .pf-arrow { transform: rotate(90deg); }
+}
+@media (max-width: 400px) {
+  nav .links a[href="#about"] { display: none; }
+  nav .logo { font-size: .88rem; }
+}
