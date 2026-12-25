@@ -1044,3 +1044,24 @@ footer { border-top: 1px solid var(--line); }
   .section-head { grid-template-columns: 1fr; }
   .art-frame { box-shadow: 10px 10px 0 rgba(255,0,60,.92); }
 }
+
+/* ---- 2026-12-25 interviewer polish ---- */
+.hero h1 .h1-line { display: block; white-space: nowrap; }
+.hero .eyebrow { letter-spacing: .08em; font-weight: 700; }
+.section-head { display: block; text-align: left; }
+.section-head .label { display: block; margin-bottom: 10px; text-align: left; }
+.section-head h2 { text-align: left; word-break: keep-all; text-wrap: balance; }
+.section-lead { margin-top: 12px; }
+.works-category h3 { text-align: left; }
+.card-body h3 { word-break: keep-all; text-wrap: balance; }
+.footer-tank { display: flex; justify-content: flex-start; margin-bottom: 28px; }
+@media (max-width: 900px) {
+  .hero { padding-top: 104px; }
+  .hero h1 { font-size: clamp(2.4rem, 10.5vw, 3.4rem); }
+}
+@media (max-width: 640px) {
+  .hero h1 { font-size: clamp(1.95rem, 9.8vw, 2.6rem); letter-spacing: -.03em; }
+  .section-head h2 { font-size: clamp(1.85rem, 8.5vw, 2.4rem); }
+  .hero-actions .btn { flex: 1 1 calc(50% - 6px); }
+  .hero .lead { font-size: .98rem; }
+}
