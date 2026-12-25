@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帰巣本能 制作の話 | 大島 橙也</title>
+<meta name="description" content="子アヒルになってお母さんについて巣まで帰る3Dミニゲーム「帰巣本能」の制作の話。">
+<style>
+:root{--bg:#0a0a0a;--text:#f5f5f5;--muted:#b8b8b8;--red:#ff003c;--line:#333}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP",sans-serif;line-height:1.85}
+.wrap{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+a{color:var(--text)}.back{color:var(--muted);text-decoration:none;font-size:.9rem}
+.eyebrow{color:var(--red);font-weight:700;letter-spacing:.08em;margin-top:28px}
+h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.15;margin:8px 0 16px;word-break:keep-all}
+.lead{color:var(--muted);font-size:1.05rem}
+img.hero{width:100%;border:1px solid var(--line);margin:24px 0}
+h2{font-size:1.35rem;margin:36px 0 8px;border-left:4px solid var(--red);padding-left:12px}
+p{margin:0 0 12px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}
+.btn{display:inline-block;padding:12px 20px;border:1px solid var(--line);text-decoration:none;font-weight:700}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+footer{color:var(--muted);font-size:.85rem;margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body><div class="wrap">
+<a class="back" href="../">← ポートフォリオに戻る</a>
+<div class="eyebrow">Three.js · TypeScript · Playable</div>
+<h1>帰巣本能</h1>
+<p class="lead">子アヒルになって、お母さんについて巣まで帰るスマホ向け3Dミニゲーム。人混み・高速道路・洞窟・海・砂漠を越え、最後は捕まったお母さんを救うボス戦へ。</p>
+<img class="hero" src="../assets/kisou-honnou-poster.png" alt="帰巣本能 — お母さんアヒルとひなの列">
+<div class="actions"><a class="btn primary" href="https://koyomivanp.github.io/okaasan-ni-tsuiteiku/" target="_blank" rel="noopener noreferrer">ブラウザで遊ぶ →</a><a class="btn" href="https://github.com/koyomivanp/okaasan-ni-tsuiteiku" target="_blank" rel="noopener noreferrer">GitHub →</a></div>
+<h2>狙い</h2><p>操作はシンプルに、でも道中は毎回違う景色と危機があること。「お母さんについて行く」という一つの行動だけで、迷子になる不安と、ついて行けた安心を味わえるゲームを目指しました。</p><h2>自分の判断</h2><p>ステージの順番と最後のボス戦への流れ、タイトル画像をはじめとする見た目の方向は自分で決めました。遊んで気づいた不満をそのままにせず、直す優先順位をつけるのも自分の仕事です。</p><h2>遊んで直したこと</h2><p>実際に遊んで気づいた不満をもとに、カメラの動き、難易度、そしてボス戦を作り直しました。作って終わりではなく、触って直す往復を重ねています。</p><h2>AIの担当</h2><p>実装はClaude Codeと一緒に進めました。完成条件を決めて試作し、実際に触って直すところまで素早く回す。企画と判断は自分、実装の速度はAI、という分担です。</p>
+<footer>大島 橙也（2028年卒 · ゲーム企画・IT志望）</footer>
+</div></body></html>
