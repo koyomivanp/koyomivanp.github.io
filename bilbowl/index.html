@@ -139,6 +139,9 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;height:1
 @media (prefers-reduced-motion:reduce){#grade.pop{animation:none}#rankBar i{transition:none}}
 #ballSel button.locked{opacity:.48;filter:grayscale(.75)}#ballSel button .lockBadge{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:#234;color:#fff;font-size:.72em;line-height:1.35;vertical-align:2px}#ballSel button.shake{animation:lockShake .28s ease-in-out}@keyframes lockShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.unlockChip{display:inline-block;background:#234;color:#ffd34e;font-weight:900;border:2px solid #ffd34e;border-radius:999px;padding:3px 14px;margin:0 3px 6px;box-shadow:0 2px 0 #0006;animation:gradePop .55s cubic-bezier(.34,1.56,.64,1) both}@media (prefers-reduced-motion:reduce){#ballSel button.shake,.unlockChip{animation:none}}
 #ballSel{background:#ffffffcc;border-radius:20px;padding:5px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0003}#ballSel button{background:transparent;box-shadow:none}#ballSel button.on{background:#ffd34e;box-shadow:0 2px 0 #0003}button:focus-visible{outline:3px solid #2a6fd8;outline-offset:2px}
+/* 得点ポップ用の .pop と #res b が結果画面に当たって崩れるのを防ぐ */
+#grade.pop{position:static}body.done #mute,body.done #muteBtn,body.done #topBtn,body.done #themeBtn{visibility:hidden}#resMoney{white-space:nowrap}#res{overflow-y:auto}#res b#resMoney{font-size:min(46px,11vw)}@media (max-height:700px){#res #breakdown{max-height:96px;overflow-y:auto}#res{justify-content:flex-start}}body.done #hud{visibility:hidden}#res #breakdown b{font-family:inherit;font-size:15px}
+#money.pop{position:static;animation:none}#res #breakdown{max-height:108px}#res #resSub b{font-family:inherit;font-size:inherit}@media(max-width:600px){#res b#resMoney{font-size:min(38px,8.8vw)}}
 </style></head><body>
 <div id="loading" style="position:fixed;left:0;right:0;top:12%;text-align:center;z-index:7;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 #0008;pointer-events:none">街を建ててるよ<span id="loadDots">…</span><div id="loadBar"><i></i></div></div><div id="hud"><div><div id="money">0円</div></div><div id="sub"></div></div>
 <div id="hint"><span id="swipeArrow">⬆</span></div>
@@ -613,8 +616,9 @@ addEventListener('pointermove',e=>{if(!down||e.pointerId!==downId)return;pts.pus
    const pw=document.getElementById('power');pw.style.opacity=sp>250?1:0;document.getElementById('powerFill').style.width=Math.min(100,Math.max(0,(sp-300)/(hardStage()?24:22)))+'%'}}});
 addEventListener('pointerup',e=>{if(!down||e.pointerId!==downId)return;down=false;downId=null;document.getElementById('power').style.opacity=0;if(guide)guide.position.x=0;if(state!=='aim'||pts.length<3)return;launch()});
 addEventListener('pointercancel',e=>{if(e.pointerId!==downId)return;down=false;downId=null;pts.length=0;document.getElementById('power').style.opacity=0;if(guide)guide.position.x=0});
-function launch(curveOv){setTop(false);topBtn.style.display='none';const now=pts[pts.length-1].t;const rec=pts.filter(p=>now-p.t<140);if(rec.length<2)return;const a=rec[0],b=rec[rec.length-1];const dt=Math.max(16,b.t-a.t);const vx=(b.x-a.x)/dt*1000,vy=(b.y-a.y)/dt*1000;
+function launch(curveOv){const now=pts[pts.length-1].t;const rec=pts.filter(p=>now-p.t<140);if(rec.length<2)return;const a=rec[0],b=rec[rec.length-1];const dt=Math.max(16,b.t-a.t);const vx=(b.x-a.x)/dt*1000,vy=(b.y-a.y)/dt*1000;
  if(vy>-200){return} // 上へ払っていない
+ setTop(false);topBtn.style.display='none';
  const speed=Math.hypot(vx,vy);let power=Math.max(.1,(speed-300)/2200); // 上限なし：速く払うほど際限なく速く飛ぶ
  const yaw=Math.max(-.7,Math.min(.7,vx/Math.abs(vy)*.55+aimX*.012));
  // スピン：スワイプ全体の最初と最後の向きの差
@@ -658,7 +662,7 @@ rkRename.onclick=()=>{rkMode='rename';rkName.value=lsGet('bb_name','');rkForm.st
 const allDown=()=>buildings.length>0&&buildings.every(b=>b.destroyed);
 const destroyedRatio=()=>buildings.length?buildings.filter(b=>b.destroyed).length/buildings.length:0;
 const roundDone=()=>allDown()||throwNo>=3||(throwNo>=2&&destroyedRatio()<.9);
-function endRound(){if(state==='result')return;state='result';const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
+function endRound(){if(state==='result')return;state='result';document.body.classList.add('done');const n=buildings.filter(b=>b.destroyed).length;const all=n>=buildings.length;const strike=all&&throwNo===1,spare=all&&throwNo>=2;
  if(strike)award(STRIKE_BONUS,'STRIKEボーナス',0,0,0,0);else if(spare)award(SPARE_BONUS,'SPAREボーナス',0,0,0,0);shown=money;moneyEl.textContent=fmt(money);
  const unlockBefore={iron:ballUnlocked('iron',theme.id),bomb:ballUnlocked('bomb',theme.id)};
  let prevBest=0;try{prevBest=+localStorage.getItem('bb_best')||0}catch(e){}const best=Math.max(money,prevBest);
@@ -683,7 +687,7 @@ function endRound(){if(state==='result')return;state='result';const n=buildings.
  if(money>0&&savedName){rkForm.style.display='none';rkRename.style.display='inline-block';autoSubmit(savedName)}else{rkForm.style.display=money>0?'flex':'none';rkRename.style.display='none';rkShow()}
  if(spare){spareFx()}
  if(strike){strikeFx();bigEl.textContent='STRIKE!';bigEl.style.opacity=1;}}
-function resetRound(nextTheme){breakdown.length=0;maxChainSeen=0;comboN=0;hitStop=0;chainFocus=null;comboEl.classList.remove('on');document.getElementById('shareBtn').textContent='結果をコピー';for(const f of fx){if(!f.keep)scene.remove(f.m)}fx.length=0;boomLight.intensity=0;deltaEl.style.opacity=0;deltaSum=0;shown=0;document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';layout(nextTheme);newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)}
+function resetRound(nextTheme){breakdown.length=0;maxChainSeen=0;comboN=0;hitStop=0;chainFocus=null;comboEl.classList.remove('on');document.getElementById('shareBtn').textContent='結果をコピー';for(const f of fx){if(!f.keep)scene.remove(f.m)}fx.length=0;boomLight.intensity=0;deltaEl.style.opacity=0;deltaSum=0;shown=0;document.getElementById('res').style.display='none';bigEl.style.opacity=0;money=0;throwNo=0;moneyEl.textContent='0円';document.body.classList.remove('done');layout(nextTheme);newBall();camera.position.set(0,12+9*PK,48+1*PK);camera.lookAt(0,5,-20)}
 document.getElementById('shareBtn').onclick=async()=>{const btn=document.getElementById('shareBtn'),txt='倒壊ストライクで被害額'+fmt(money)+'！'+document.getElementById('grade').textContent+' 最大'+maxChainSeen+'連鎖 #倒壊ストライク https://koyomivanp.github.io/bilbowl/';try{await navigator.clipboard.writeText(txt);btn.textContent='コピーした！';return}catch(e){}try{const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);const ok=document.execCommand('copy');ta.remove();btn.textContent=ok?'コピーした！':txt}catch(e){btn.textContent=txt}}; // アプリ内ブラウザ等でclipboard APIが使えない場合の予備コピー
 document.getElementById('again').onclick=()=>{resetRound(theme.id)};
 document.getElementById('nextStage').onclick=()=>{const i=THEMES.findIndex(t=>t.id===theme.id);resetRound(THEMES[(i+1)%THEMES.length].id)};
