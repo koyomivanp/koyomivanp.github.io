@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ひとつだけ動かす</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#2a1f33;-webkit-tap-highlight-color:transparent;color:#fff7f0;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+main{height:100%;max-width:460px;margin:0 auto;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:10px;text-align:center}
+[hidden]{display:none!important}
+button{font:inherit;color:#3a2440;background:#fff7f0;border:3px solid #3a2440;border-radius:14px;min-height:48px;padding:8px 18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #0007}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0007}
+.pri{background:#ff6f9c;color:#fff;font-size:20px}
+h1{font-size:34px;letter-spacing:.06em;color:#ffd1e0;text-shadow:0 4px 0 #7a2f55}
+#game{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+#room{flex:1;min-height:0;width:100%;touch-action:none}
+nav{display:flex;justify-content:space-between;align-items:center}
+nav button{min-width:76px;font-size:20px}
+#dots{letter-spacing:8px;color:#ffd1e0}
+.item{cursor:grab}
+.item.on{filter:drop-shadow(0 0 5px #fff36b) drop-shadow(0 0 3px #fff36b)}
+@media(hover:hover){.item:hover{filter:drop-shadow(0 0 5px #fff36b)}}
+.item.hid{filter:brightness(.42) saturate(.6)}
+.wig>.in{animation:wig .5s ease-in-out 2;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wig{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;z-index:5}
+#ask{display:flex;flex-direction:column;align-items:center;gap:6px}
+#ask p{font-size:18px;font-weight:800}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#dark{background:#000}
+#day{font-size:44px;font-weight:900;animation:in 1.2s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+#story{background:#140d1a;cursor:pointer}
+#story svg{width:100%;max-width:380px;border-radius:14px}
+#line{min-height:4.5em;font-size:19px;font-weight:800;line-height:1.6}
+#card{width:100%;max-width:320px;border-radius:18px;padding:22px 16px;background:#fff7f0;color:#3a2440;border:8px solid #9b7fb0}
+#card.r1{border-color:#c9ced6;box-shadow:0 0 18px #dfe6f0}
+#card.r2{border-color:#f2b92b;box-shadow:0 0 26px #ffd45a}
+#card small{font-weight:800;color:#b0527a}
+#card h2{font-size:25px;margin:10px 0;line-height:1.35}
+#card p{font-size:15px;line-height:1.7}
+#zukan{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;overflow:auto;max-height:calc(100vh - 160px);flex:0 1 auto;padding-bottom:28px;-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+#zukan div{border:3px solid #9b7fb0;border-radius:10px;padding:8px 4px;font-size:13px;font-weight:800;background:#fff7f0;color:#3a2440;min-height:52px;display:grid;place-items:center}
+#zukan div.r1{border-color:#c9ced6}#zukan div.r2{border-color:#f2b92b}
+#zukan div.no{background:#3a2a46;color:#8d769c;position:relative}#zukan div.no svg.mk{position:absolute;right:4px;top:4px;width:17px;height:17px;filter:none;opacity:.85}#zukan div.no span{display:flex;gap:3px;justify-content:center}#zukan div.no svg{width:22px;height:26px;filter:brightness(0) invert(1);opacity:.4}
+</style></head><body>
+<main>
+<section id="title">
+  <h1>ひとつだけ<br>動かす</h1>
+  <svg viewBox="0 0 360 250" id="titleArt" width="100%" style="max-height:38vh;margin:14px 0"></svg>
+  <p style="font-weight:800;margin-bottom:14px">姉ちゃんの部屋。バレたら終わり。</p>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <button class="pri" id="start">忍びこむ</button>
+    <button id="openZukan">図鑑</button>
+  </div>
+</section>
+<section id="game" hidden>
+  <header><span id="dayLabel"></span><button id="sound" style="min-height:44px;box-shadow:none;font-size:13px;padding:4px 10px">音あり</button></header>
+  <svg id="room" viewBox="0 0 360 440"></svg>
+  <nav id="nav"><button id="prev" aria-label="左を向く">◀</button><span id="dots"></span><button id="next" aria-label="右を向く">▶</button></nav>
+  <div id="ask" hidden><p>これでいいですか？</p><div class="row"><button class="pri" id="yes">これでいい</button><button id="no">やめる</button></div></div>
+</section>
+<section id="result" hidden style="width:100%;display:flex;flex-direction:column;align-items:center;gap:12px">
+  <div id="card"><small id="rare"></small><h2 id="type"></h2><p id="desc"></p><div id="rooms" style="display:flex;gap:6px;margin-top:10px"></div></div>
+  <div class="row"><button class="pri" id="again">もう一回</button><button id="share">送る</button><button id="toZukan">図鑑</button></div>
+</section>
+<section id="zukanPage" hidden style="width:100%;display:flex;flex-direction:column;align-items:center;gap:12px">
+  <h2 id="zukanHead"></h2><div id="zukan"></div><button id="back">もどる</button>
+</section>
+</main>
+<div class="ov" id="dark" hidden><div id="day"></div></div>
+<div class="ov" id="story" hidden><svg id="scene" viewBox="0 0 360 260"></svg><p id="line"></p><button id="tap">次へ</button></div>
+<div class="ov" id="picBox" hidden style="background:#140d1af2"><img id="pic" alt="結果の画像" style="max-width:100%;max-height:70vh;-webkit-touch-callout:default"><p style="font-weight:800">長押しで保存</p><button id="picClose">とじる</button></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const L='stroke="#3a2440" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const R=(x,y,w,h,f,r=4,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${L} ${e}/>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${L}/>`;
+const P=(d,f='none')=>`<path d="${d}" fill="${f}" ${L}/>`;
+const heart=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 8C-14-2-10-14-3-11Q0-10 0-6Q0-10 3-11C10-14 14-2 0 8Z" fill="${f}"/>`;
+const face=(x,y,hair)=>`${C(x,y,16,'#ffd9bd')}${P(`M${x-17} ${y-2}Q${x-14} ${y-22} ${x} ${y-20}Q${x+15} ${y-22} ${x+17} ${y-2}Q${x+4} ${y-12} ${x-17} ${y-2}Z`,hair)}<circle cx="${x-6}" cy="${y+3}" r="2" fill="#3a2440"/><circle cx="${x+6}" cy="${y+3}" r="2" fill="#3a2440"/>`;
+// 物：原点は見た目の中心。size はバレやすさ、hw/hh は当たり判定の半分
+const ITEMS=[
+ {id:'bed',v:0,x:110,y:345,s:1,hw:96,hh:52,d:R(-96,-22,192,62,'#f7b4c8',12)+R(-96,-52,22,100,'#a8744f',6)+R(78,-10,18,58,'#a8744f',6)+R(-72,-36,52,26,'#fff',12)+P('M-14-22Q20 4 96-6L96 26Q30 34-14 40Z','#e8739b')+heart(40,10,1.1,'#fff')},
+ {id:'poster',v:0,x:88,y:122,s:.45,hw:44,hh:58,d:R(-44,-58,88,116,'#5b4a8a',3)+R(-36,-50,72,100,'#bfe3ff',2)+face(0,-8,'#6b3fa0')+P('M-24 46Q-22 14 0 14Q22 14 24 46Z','#ff6f9c')+heart(-24,-34,.8,'#ff6f9c')+heart(24,-26,.6,'#ffd45a')},
+ {id:'cushion',v:0,x:262,y:378,s:.35,hw:34,hh:28,d:P('M-32-22Q0-32 32-22Q42 0 32 22Q0 32-32 22Q-42 0-32-22Z','#ffd45a')+heart(0,0,1.3,'#ff6f9c')},
+ {id:'nui',v:0,x:196,y:282,s:.3,hw:24,hh:32,d:C(-16,-24,9,'#c98f62')+C(16,-24,9,'#c98f62')+C(0,-12,21,'#dca877')+`<circle cx="-7" cy="-14" r="2.6" fill="#3a2440"/><circle cx="7" cy="-14" r="2.6" fill="#3a2440"/>`+P('M-4-5Q0-2 4-5')+P('M-18 6Q0 0 18 6L20 28Q0 36-20 28Z','#dca877')+R(-12,6,24,9,'#6fc3e8',4)},
+ {id:'chair',v:1,x:118,y:346,s:.55,hw:36,hh:62,d:R(-28,-60,56,58,'#8ecbb0',14)+R(-36,0,72,18,'#8ecbb0',8)+P('M0 18V46M-28 58Q0 40 28 58')+C(-28,58,5,'#777')+C(28,58,5,'#777')},
+ {id:'acsta',v:1,x:206,y:232,s:.06,hw:15,hh:26,d:P('M-13 16V-14Q-13-26 0-26Q13-26 13-14V16Z','#e8f7ff')+`<g transform="translate(0 -9) scale(.55)">${face(0,0,'#6b3fa0')}</g>`+P('M-7 12Q-6-1 0-1Q6-1 7 12Z','#ff6f9c')+R(-15,16,30,9,'#bfe3ff',3)},
+ {id:'mug',v:1,x:272,y:243,s:.1,hw:18,hh:18,d:P('M10-8Q24-8 22 2Q20 10 10 8')+R(-14,-15,26,30,'#fff',5)+heart(-1,0,.8,'#e8739b')},
+ {id:'lamp',v:1,x:92,y:214,s:.25,hw:26,hh:44,d:R(-18,32,36,10,'#8a7fb0',4)+P('M0 32L14 4L-6-22')+P('M-28-22L-14-44H6L12-18Z','#ffd45a')},
+ {id:'figure',v:2,x:108,y:162,s:.12,hw:18,hh:34,d:R(-18,24,36,10,'#555',5)+face(0,-18,'#ffb13d')+P('M-8 0H8L17 20H-17Z','#6fc3e8')+P('M-6 20V25M6 20V25M-9 4L-18-6M9 4L18-6')},
+ {id:'light',v:2,x:226,y:163,s:.1,hw:12,hh:36,d:R(-7,8,14,28,'#555',5)+R(-8,-36,16,46,'#ff6f9c',8)+P('M-3-28V0','none').replace('stroke="#3a2440"','stroke="#fff"')},
+ {id:'uchiwa',v:2,x:150,y:264,s:.2,hw:36,hh:44,d:R(-5,22,10,24,'#e7c79a',4)+C(0,-8,34,'#2f2350')+heart(0,-6,2.2,'#ff6f9c')+`<text y="-1" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">推し</text>`},
+ {id:'bag',v:2,x:262,y:386,s:.35,hw:36,hh:36,d:P('M-18-14Q-18-38 0-38Q18-38 18-14')+R(-34,-18,68,52,'#7a6ad0',12)+C(-14,6,9,'#fff')+heart(-14,6,.6,'#ff6f9c')+C(14,14,8,'#ffd45a')}
+];
+// 部屋の背景（3面）。cover は物を隠せる場所
+const WALL=[
+ {wall:'#ffe3ec',art:()=>R(212,66,112,104,'#bfe3ff',6)+P('M268 66V170M212 118H324')+P('M204 58Q232 90 214 184L196 184V58Z','#e8739b')+P('M332 58Q304 90 322 184L340 184V58Z','#e8739b')+R(236,266,104,64,'#c99a6e',6)+P('M236 298H340')+C(288,283,4,'#fff')+C(288,313,4,'#fff'),cover:[[196,58,36,126],[318,58,26,126]]},
+ {wall:'#e6e1ff',art:()=>R(46,252,268,18,'#c99a6e',5)+R(56,270,16,112,'#a8744f',3)+R(288,270,16,112,'#a8744f',3)+R(228,270,60,70,'#c99a6e',3)+C(258,304,4,'#fff')+R(132,88,118,78,'#fff',4)+P('M144 108H238M144 128H238M144 148H238M168 96V160M196 96V160M222 96V160')+C(184,128,7,'none')+`<g ${L} fill="#ff6f9c">${heart(292,110,2,'#ff6f9c')}</g>`,cover:[[72,272,154,104]]},
+ {wall:'#def3e8',art:()=>R(58,96,204,252,'#c99a6e',8)+R(70,108,180,88,'#8a5d40',3)+R(70,208,180,92,'#8a5d40',3)+R(70,312,180,26,'#a8744f',3)+R(288,120,52,228,'#b58ad0',6)+P('M314 120V348')+C(306,236,4,'#fff')+C(322,236,4,'#fff'),cover:[[288,120,52,228],[70,312,180,30]]}
+];
+const bg=v=>`<rect x="4" y="4" width="352" height="432" rx="16" fill="${WALL[v].wall}" ${L}/>`+P('M4 318H356V420Q356 436 340 436H20Q4 436 4 420Z','#e9c196')+P('M4 360H356M4 400H356')+`<ellipse cx="180" cy="392" rx="112" ry="30" fill="#ffc7d8" opacity=".8"/>`+WALL[v].art()+`<g>${DECO[v]().replaceAll('stroke-width="3"','stroke-width="1.5"')}</g>`;
+const badge=(x,y,f)=>C(x,y,13,f)+heart(x,y,.7,'#fff');
+const DECO=[
+ ()=>[0,1,2,3,4,5,6,7].map(i=>badge(146+(i%2)*30,82+Math.floor(i/2)*31,['#ff6f9c','#9b7fd0','#ffd45a','#6fc3e8'][i%4])).join('')+P('M20 30Q180 62 340 30')+[0,1,2,3,4,5,6].map(i=>P(`M${36+i*44} ${36+[0,7,11,13,11,7,0][i]}l11 20l11-19Z`,i%2?'#ff6f9c':'#fff')).join(''),
+ ()=>R(24,40,84,128,'#ff8fb4',6)+`<g transform="translate(66 92) scale(1.25)">${face(0,0,'#6b3fa0')}</g>`+heart(66,146,2,'#fff')+[0,1,2,3,4].map(i=>R(140+i*24,42,10,34,['#ff6f9c','#ffd45a','#6fc3e8','#9b7fd0','#8ecbb0'][i],5)).join('')+badge(292,62,'#9b7fd0')+badge(324,62,'#ff6f9c')+badge(308,184,'#ffd45a'),
+ ()=>[0,1,2,3,4].map(i=>badge(76+i*42,62,['#ff6f9c','#ffd45a','#9b7fd0','#6fc3e8','#ff6f9c'][i])).join('')+[0,1,2,3,4,5,6].map(i=>R(80+i*16,142+(i%3)*6,13,54-(i%3)*6,['#ff6f9c','#fff','#9b7fd0'][i%3],2)).join('')+[0,1,2,3].map(i=>R(180+i*18,246,14,54,['#6fc3e8','#ff6f9c','#ffd45a','#fff'][i],2)).join('')
+];
+const TYPES=[
+ ['石橋を叩く忍者','小さい物を、ほんの少し。気配すら残さない。'],['几帳面な模様替え師','大きめの物も、構わず整える派。'],['ちょい足しの妖精','小物を動かすのが生きがい。'],['気まぐれな猫','気が向いた所へ、ぽい。理由は本人も知らない。'],['慎重な鑑定士','よく見定めて、納得の場所へ。'],['寝ぼけた幽霊','夜な夜な部屋じゅうを、なんとなく。'],['片付け魔','勝手に片付けて帰る。いちばん怖い客。'],['遠回りの探検家','小さな物に大冒険をさせたがる。'],['こっそりアーティスト','置き場所に美意識がある。気づかれたい気もある。'],['規則正しい時計職人','毎日同じくらいの幅で、きっちり。'],['堅実なスパイ','狙いは一方向。ぶれない。'],['そっと置く執事','物の扱いだけは、丁寧。'],
+ ['大胆不敵な怪盗','バレる寸前を楽しんでいる。'],['引っ越し業者','大物しか目に入らない。'],['ポルターガイスト','物が宙を舞う。高い所が好き。'],['舞台監督','何もかも部屋の真ん中へ。主役はあなた。'],['逆さまの建築家','上の物は下へ。重力とは気が合う。'],
+ ['部屋ごと盗む大泥棒','ベッドごといく。もはや引き渡し。'],['神隠しの主','動かすのではなく、消す。'],['完全犯罪の天才','大きく動かして、まったく気づかれなかった。']
+];
+const rarity=i=>i>=17?2:i>=13?1:0;
+let day,view,moved,pos,drag=null,pending=null,busy=false,typeNow=0,mute=false,ac=null;
+const store={get(){try{return JSON.parse(localStorage.getItem('hito_zukan')||'[]')}catch(e){return []}},add(i){const a=this.get();if(!a.includes(i)){a.push(i);try{localStorage.setItem('hito_zukan',JSON.stringify(a))}catch(e){}return true}return false}};
+function tone(f,d,v,t='square'){if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+const hiddenAt=(it,p)=>it.s<.4&&WALL[it.v].cover.some(([x,y,w,h])=>p.x>x&&p.x<x+w&&p.y>y&&p.y<y+h);
+let mark=[];
+const newMark=()=>{const ids=ITEMS.map(i=>i.id),pick=a=>a[Math.floor(Math.random()*a.length)],m=[pick(ITEMS.filter(i=>i.v===view&&i.id!=='bed').map(i=>i.id))];if(day>=3){let n;do n=pick(ids);while(m.includes(n)||n==='bed');m.push(n)}mark=m};
+const inCam=p=>{const t=(p.y-40)/400;return t>0&&t<=1&&p.x<348-t*150&&p.x>340-t*300};
+const chalk=()=>ITEMS.filter(i=>i.v===view&&mark.includes(i.id)).map(i=>{const q=pos[i.id],rx=Math.max(i.hw+13,32),ry=i.hh+12;return `<g pointer-events="none"><ellipse cx="${q.x}" cy="${q.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#3a2440" stroke-width="7" stroke-dasharray="11 8" stroke-linecap="round"/><ellipse cx="${q.x}" cy="${q.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#ff2f5c" stroke-width="4" stroke-dasharray="11 8" stroke-linecap="round"/><g transform="translate(${q.x} ${Math.max(17,q.y-ry)})"><path d="M-19 0Q0-17 19 0Q0 17-19 0Z" fill="#fff" stroke="#d8114a" stroke-width="3.5"/><circle r="6.5" fill="#3a2440"/></g></g>`}).join('');
+const camera=()=>day<5?'':`<g pointer-events="none"><path d="M348 40L198 440L40 440Z" fill="#ff2f5c" opacity=".13"/><path d="M348 40L198 440M348 40L40 440" stroke="#ff2f5c" stroke-width="3" stroke-dasharray="6 8" opacity=".75"/><rect x="300" y="16" width="48" height="36" rx="10" fill="#3a2440" stroke="#fff" stroke-width="3"/><circle cx="320" cy="38" r="12" fill="#fff"/><circle cx="318" cy="39" r="6" fill="#ff2f5c"/></g>`;
+const costOf=(it,d,hid,from,to)=>{const same=moved.slice(0,-1).filter(m=>m.id===it.id).length,again=moved.length>1&&moved[moved.length-2].v===it.v;return (5+45*it.s+18*Math.min(1,d/220))*(hid?.6:1)*(1+.6*same)*(mark.includes(it.id)?2.3:1)*(day===5&&from&&(inCam(from)||inCam(to))?1.5:1)+(again?5:0)};
+let sus=0,z={},seq=10,last=null;
+const itemsSvg=(v,wig,glow)=>ITEMS.filter(i=>i.v===v).sort((a,b)=>z[a.id]-z[b.id]).map(it=>`<g class="item${hiddenAt(it,pos[it.id])?' hid':''}${wig?' wig':''}" data-id="${it.id}"${glow&&day===5&&inCam(pos[it.id])?' style="filter:drop-shadow(0 0 3px #ff1f4e) drop-shadow(0 0 7px #ff1f4e)"':''} transform="translate(${pos[it.id].x} ${pos[it.id].y})"><g class="in"><rect x="${-Math.max(it.hw+4,26)}" y="${-it.hh-4}" width="${Math.max(it.hw*2+8,52)}" height="${it.hh*2+8}" fill="transparent"/>${it.d}</g></g>`).join('');
+// 姉の気配（数字も文も出さない）。反応は動かした物ごとに違う
+const INK='#e8245c',ln=(d,c=INK,w=4,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const foot=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})" fill="#8a5d6e" opacity=".6"><ellipse rx="7" ry="11"/><circle cx="-6" cy="-14" r="2.6"/><circle cy="-16" r="2.6"/><circle cx="6" cy="-14" r="2.6"/></g>`;
+const tape=(x,y)=>`<g transform="translate(${x} ${y})">${[45,-45].map(a=>`<rect x="-19" y="-6" width="38" height="12" fill="#ffd84d" stroke="#3a2440" stroke-width="2" transform="rotate(${a})"/>`).join('')}</g>`;
+const REACT={
+ bed:(p)=>[0,1,2,3].map(i=>foot(p.x+120-i*30,424-(i%2)*14,-70)).join(''),
+ poster:(p)=>[[-44,-58,-45],[44,-58,45],[-44,58,45],[44,58,-45]].map(([x,y,g])=>`<rect x="-17" y="-6" width="34" height="12" fill="#ffd84d" stroke="#3a2440" stroke-width="2" transform="translate(${p.x+x} ${p.y+y}) rotate(${g})"/>`).join(''),
+ cushion:(p)=>`<path d="M${p.x-22} ${p.y-4}Q${p.x} ${p.y+16} ${p.x+22} ${p.y-4}Q${p.x} ${p.y+4} ${p.x-22} ${p.y-4}Z" fill="#8a5a10" opacity=".55"/>`+ln(`M${p.x-30} ${p.y-16}q12 4 16 12M${p.x+30} ${p.y-16}q-12 4-16 12`,'#8a5a10',3.5),
+ nui:(p)=>ln(`M${p.x-17} ${p.y+2}Q${p.x} ${p.y+9} ${p.x+17} ${p.y+2}`,'#d8114a',6)+`<path d="M${p.x} ${p.y+6}l-15-8v17ZM${p.x} ${p.y+6}l15-8v17Z" fill="#ff2f6b" stroke="#3a2440" stroke-width="2.5" stroke-linejoin="round"/>`+C(p.x,p.y+7,4,'#ffd45a'),
+ chair:(p,o)=>`<g transform="translate(${o.x} ${o.y})" opacity=".3">${ITEMS.find(i=>i.id==='chair').d}</g>`+tape(o.x,o.y+62),
+ acsta:(p,o)=>`<g transform="translate(${o.x} ${o.y})" opacity=".3">${ITEMS.find(i=>i.id==='acsta').d}</g>`+tape(o.x,o.y+4),
+ mug:(p,o)=>`<circle cx="${o.x}" cy="${o.y+13}" r="17" fill="none" stroke="#8a5d40" stroke-width="4" opacity=".8"/>`+ln(`M${o.x} ${o.y-4}Q${(o.x+p.x)/2} ${Math.min(o.y,p.y)-60} ${p.x} ${p.y-24}`,INK,3,'stroke-dasharray="7 8"'),
+ lamp:(p)=>`<path d="M${p.x-28} ${p.y-20}L${p.x-84} ${p.y+66}H${p.x+40}L${p.x+10} ${p.y-20}Z" fill="#fff36b" opacity=".55"/>`,
+ figure:(p,o)=>`<g transform="translate(${o.x} ${o.y})" opacity=".3">${ITEMS.find(i=>i.id==='figure').d}</g>`+tape(o.x,o.y+4),
+ light:(p)=>`<circle cx="${p.x}" cy="${p.y-18}" r="34" fill="#ff6f9c" opacity=".35"/>`+ln(`M${p.x-22} ${p.y-42}l-10-10M${p.x+22} ${p.y-42}l10-10M${p.x} ${p.y-50}v-14M${p.x-28} ${p.y-16}h-14M${p.x+28} ${p.y-16}h14`,'#ff2f6b',5),
+ uchiwa:(p)=>ln(`M${p.x+44} ${p.y-30}q14 24 0 48M${p.x+58} ${p.y-40}q22 34 0 68`,'#3a2440',4)+ln(`M${p.x-50} ${p.y-44}l10 10M${p.x-34} ${p.y-44}l-10 10M${p.x-50} ${p.y-28}l8-8`,INK,6),
+ bag:(p)=>R(p.x-70,p.y+14,26,20,'#fff',3)+C(p.x+54,p.y+22,9,'#ffd45a')+R(p.x+36,p.y-40,9,30,'#ff6f9c',4)+ln(`M${p.x-42} ${p.y-30}l-9-9M${p.x-24} ${p.y-40}l-3-12`,'#3a2440',4)
+};
+function signs(){if(!last||day<2)return'';let o='';
+  const seen={[last.id]:1};for(let i=moved.length-2;i>=0&&day<5;i--){const m=moved[i];if(seen[m.id]||m.v!==view)continue;seen[m.id]=1;o+=`<g pointer-events="none" opacity=".4">${REACT[m.id](pos[m.id],m.from)}</g>`}
+  if(last.v===view){const q=pos[last.id];o+=`<g pointer-events="none" ${sus>=55?'style="filter:drop-shadow(0 0 4px #ff2f5c) drop-shadow(0 0 7px #ff2f5c)"':''}>${REACT[last.id](q,last.from)}</g>`;if(sus>=75){const nx=Math.max(44,Math.min(316,q.x+46));let ny=Math.max(44,q.y-66);if(view===1&&nx>102&&nx<281&&ny>59&&ny<192)ny=Math.min(400,Math.max(196,q.y+66));o+=`<g pointer-events="none" transform="translate(${nx} ${ny}) rotate(8)"><rect x="-30" y="-26" width="60" height="52" fill="#fff36b" stroke="#3a2440" stroke-width="3"/><text y="11" text-anchor="middle" font-size="30" font-weight="900" fill="#d8114a">！？</text></g>`}}
+  if(sus>=75)o+='<rect x="4" y="4" width="352" height="432" rx="16" fill="none" stroke="#ff3b5c" stroke-width="12" opacity=".45" pointer-events="none"/>';
+  return o}
+const shade=()=>{if(!last||day<2||sus<55)return'';const X=view===1?318:42,o=sus>=75?.55:.4;return `<g pointer-events="none"><path d="M${view===1?270:90} 40V440" stroke="#241833" stroke-width="5" opacity="${o}"/><g transform="translate(${X} 0)" fill="#241833" opacity="${o}"><ellipse cy="116" rx="25" ry="30"/><path d="M-9 140H9V156Q40 162 42 196L48 440H-48L-42 196Q-40 162-9 156Z"/></g></g>`};
+function render(){
+  $('dayLabel').textContent=day+'日目';
+  $('dots').textContent=[0,1,2].map(i=>i===view?'●':'○').join('');
+  $('room').innerHTML=bg(view)+shade()+camera()+itemsSvg(view,day===1&&!moved.length,true)+chalk()+signs();
+}
+function pt(e){const s=$('room'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+$('room').addEventListener('pointerdown',e=>{const g=e.target.closest('.item');if(!g||busy||drag)return;const it=ITEMS.find(i=>i.id===g.dataset.id),p=pt(e);drag={it,g,dx:pos[it.id].x-p.x,dy:pos[it.id].y-p.y,from:{...pos[it.id]},pid:e.pointerId};g.classList.add('on');$('room').appendChild(g);$('room').setPointerCapture(e.pointerId);tone(520,.06,.05)});
+$('room').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;const p=pt(e),it=drag.it,n={x:Math.max(it.hw,Math.min(360-it.hw,p.x+drag.dx)),y:Math.max(it.hh,Math.min(440-it.hh,p.y+drag.dy))};pos[it.id]=n;drag.g.setAttribute('transform',`translate(${n.x} ${n.y})`)});
+const SURF=[[[236,340,266],[212,324,170]],[[46,314,252]],[[58,262,96],[70,250,196],[70,250,300],[70,250,338]]];
+const WALLITEM=['poster','uchiwa'];
+function landY(it,p){if(WALLITEM.includes(it.id))return p.y;const bot=p.y+it.hh;let below=bot>=330?bot:344,above=null;for(const[x1,x2,y]of SURF[it.v])if(p.x>x1&&p.x<x2){if(y>=bot-18){if(y<below)below=y}else if(y>=bot-46&&(above===null||y>above))above=y}const best=above!==null&&bot-above<below-bot?above:below;return Math.min(436,best)-it.hh}
+const THUD={bed:[90,'sine'],cushion:[140,'sine'],nui:[160,'sine'],bag:[130,'sine'],mug:[1400,'triangle'],acsta:[900,'triangle'],figure:[520,'square'],light:[700,'square'],lamp:[420,'triangle'],chair:[220,'square'],poster:[2200,'sine'],uchiwa:[1800,'sine']};
+function drop(e){if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;
+  if(Math.hypot(pos[d.it.id].x-d.from.x,landY(d.it,pos[d.it.id])-d.from.y)<15){pos[d.it.id]=d.from;render();return}
+  pending=d;busy=true;const id=d.it.id,from=pos[id].y,to=landY(d.it,pos[id]),t0=performance.now(),dur=Math.min(260,60+Math.abs(to-from));z[id]=++seq;
+  const fall=now=>{if(pending!==d)return;const k=Math.min(1,(now-t0)/dur);pos[id]={x:pos[id].x,y:from+(to-from)*k*k};render();if(k<1)requestAnimationFrame(fall);else{const[f,ty]=THUD[id];tone(f,.09,.09,ty);const el=$('room').querySelector(`[data-id="${id}"] .in`);if(el&&el.animate){el.style.transformBox='fill-box';el.style.transformOrigin='50% 100%';el.animate([{transform:'scale(1.16,.82)'},{transform:'scale(.95,1.06)'},{transform:'none'}],{duration:220})}$('nav').hidden=true;$('ask').hidden=false}};requestAnimationFrame(fall)}
+$('room').addEventListener('pointerup',drop);$('room').addEventListener('pointercancel',drop);
+const closeAsk=()=>{$('ask').hidden=true;$('nav').hidden=false};
+$('no').onclick=()=>{pos[pending.it.id]=pending.from;pending=null;busy=false;closeAsk();render()};
+$('yes').onclick=()=>{const it=pending.it,to={...pos[it.id]};moved.push({id:it.id,s:it.s,v:it.v,d:Math.hypot(to.x-pending.from.x,to.y-pending.from.y),to,from:pending.from,hid:hiddenAt(it,to)});const m=moved[moved.length-1];sus+=costOf(it,m.d,m.hid,m.from,m.to);last=m;pending=null;closeAsk();blackout()};
+function blackout(){
+  const ticks=Math.min(12,Math.round(2+moved.length*.6+sus/16));
+  $('dark').hidden=false;$('day').textContent='';
+  let n=0;const step=()=>{if(n<ticks){tone(n%2?1500:1900,.05,.08);n++;setTimeout(step,480);return}
+    if(sus>=100){$('dark').hidden=true;bad()}else if(day>=5){$('dark').hidden=true;good()}else{day++;view=ITEMS.find(i=>i.id===moved[moved.length-1].id).v;$('day').textContent=day+'日目';$('day').style.animation='none';void $('day').offsetWidth;$('day').style.animation='';newMark();tone(660,.3,.06,'sine');setTimeout(()=>{$('dark').hidden=true;busy=false;render();if(sus>=55){tone(190,.09,.35,'triangle');setTimeout(()=>tone(160,.12,.35,'triangle'),380)}},1300)}};
+  setTimeout(step,500);
+}
+// エンディング
+const person=(x,y,body,hair,extra='')=>P(`M${x-24} ${y+70}Q${x-24} ${y+14} ${x} ${y+14}Q${x+24} ${y+14} ${x+24} ${y+70}Z`,body)+face(x,y,hair)+extra;
+const ossan=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${P('M-42 70Q-44 14 0 12Q44 14 42 70Z','#8fa3b8')}${P('M-8 14L0 34L8 14','#fff')}${C(-21,2,6,'#ffd9bd')}${C(21,2,6,'#ffd9bd')}${P('M-21-6Q-22-26 0-26Q22-26 21-6Q23 22 0 24Q-23 22-21-6Z','#ffd9bd')}<path d="M-19 7Q0 1 19 7Q18 23 0 23Q-18 23-19 7Z" fill="#8c95a8"/>${P('M-22-4Q-27-18-14-23M22-4Q27-18 14-23M-7-26Q-2-34 6-30M0-27Q6-33 10-27')}<path d="M-16-8L-4-5M16-8L4-5" stroke="#3a2440" stroke-width="5" stroke-linecap="round"/><circle cx="-9" cy="0" r="2.4" fill="#3a2440"/><circle cx="9" cy="0" r="2.4" fill="#3a2440"/>${P('M-8 14H8')}<path d="M24-20q6 8 0 12q-6-4 0-12Z" fill="#9fd8ff" stroke="#3a2440" stroke-width="2"/></g>`;
+const police=(x,y)=>person(x,y,'#2f4a8a','#222',R(x-17,y-28,34,11,'#2f4a8a',4)+C(x,y-23,3,'#ffd45a'));
+const sisterFig=(x,y,a='')=>person(x,y,'#e8739b','#5a2f3f',a);
+const brotherFig=(x,y)=>person(x,y,'#6fc3a0','#222');
+const roomBack=R(4,4,352,252,'#ffe3ec',16)+P('M4 190H356V240Q356 256 340 256H20Q4 256 4 240Z','#e9c196');
+let lines=[],li=0;
+function play(seq){lines=seq;li=0;$('story').hidden=false;showLine()}
+function showLine(){const [art,text]=lines[li];$('scene').innerHTML=art;$('line').textContent=text;tone(440,.08,.04,'sine')}
+function nextLine(){li++;if(li<lines.length){showLine();return}$('story').hidden=true;showResult()}
+$('story').onclick=nextLine;
+function bad(){
+  const sunset=R(4,4,352,252,'#ff9a5a',16)+C(268,112,46,'#ffd45a')+P('M4 190H356V240Q356 256 340 256H20Q4 256 4 240Z','#5a4a6a');
+  const car=(x)=>`<g transform="translate(${x} 176)">${P('M-70 30V6L-46 2L-34-44H38L56 2L70 8V30Z','#f5f5f5')+R(-28,-38,60,38,'#bfe3ff',4)}${R(-68,14,136,10,'#333',2)}${R(-12,-56,24,12,'#ff4a4a',5)}<clipPath id="win"><rect x="-28" y="-38" width="60" height="38"/></clipPath><g clip-path="url(#win)">${ossan(2,-16,.95)}</g>${P('M-8-38V0M14-38V0')}${C(-42,34,13,'#444')}${C(42,34,13,'#444')}</g>`;
+  play([[roomBack+police(92,116)+ossan(240,120,1.5),'「きみ、誰？」'],[roomBack+`<clipPath id="fr"><rect x="6" y="6" width="348" height="248" rx="14"/></clipPath><g clip-path="url(#fr)">${ossan(180,150,3.1)}</g>`+P('M4 20Q4 4 20 4H340Q356 4 356 20V240Q356 256 340 256H20Q4 256 4 240Z'),'「……弟ですけど」\n「この家に弟さんはいるけど、きみじゃないね」'],[sunset+`<g transform="translate(-70 -112) scale(1.55)">${car(160)}</g>`,'知らないおっさんは、夕日の中を運ばれていった。']]);
+  $('line').style.whiteSpace='pre-line';
+}
+const busiestView=()=>[0,1,2].sort((a,b)=>moved.filter(m=>m.v===b).length-moved.filter(m=>m.v===a).length)[0];
+// 動かした跡
+const trail=v=>moved.filter(m=>m.v===v).map(m=>`<path d="M${m.from.x} ${m.from.y}L${m.to.x} ${m.to.y}" stroke="#ff2f6b" stroke-width="7" stroke-dasharray="2 14" stroke-linecap="round" fill="none"/><circle cx="${m.from.x}" cy="${m.from.y}" r="9" fill="#fff" stroke="#ff2f6b" stroke-width="5"/>`).join('');
+// 姉弟の大きい顔。mood: 0=普通 1=じと目 2=にやり 3=怒り
+const sib=(x,y,who,mood)=>{const sis=who==='s',hair=sis?'#5a2f3f':'#222',body=sis?'#e8739b':'#6fc3a0';
+  return `<g transform="translate(${x} ${y})">${P('M-44 108Q-46 40 0 38Q46 40 44 108Z',body)}${sis?P('M-44-6Q-52 50-32 62L-20 30ZM44-6Q52 50 32 62L20 30Z',hair):''}${C(0,0,38,'#ffd9bd')}${P('M-40-4Q-36-50 0-46Q36-50 40-4Q22-26 6-22L0-30L-8-18Q-26-24-40-4Z',hair)}`+
+  (mood===1?P('M-22 2H-8M8 2H22')+'<circle cx="-13" cy="6" r="3.4" fill="#3a2440"/><circle cx="17" cy="6" r="3.4" fill="#3a2440"/>'+P('M-8 22Q0 18 8 22')
+  :mood===2?P('M-22 4Q-15-4-8 4M8 4Q15-4 22 4')+P('M-12 18Q-6 28 0 20Q6 28 12 18')+'<circle cx="-24" cy="14" r="5" fill="#ff8fb4" opacity=".7"/><circle cx="24" cy="14" r="5" fill="#ff8fb4" opacity=".7"/>'
+  :'<circle cx="-14" cy="3" r="4" fill="#3a2440"/><circle cx="14" cy="3" r="4" fill="#3a2440"/>'+P('M-6 20Q0 24 6 20'))+'</g>'};
+// けんかの土煙
+const fight=()=>{const puff=[[120,150,46],[170,126,52],[232,140,48],[252,178,38],[196,184,54],[136,186,44],[100,180,32]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fffaf2" stroke="#3a2440" stroke-width="4"/>`).join('')+'<ellipse cx="180" cy="164" rx="82" ry="46" fill="#fffaf2"/>';
+  const head=(x,y,hair,a)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(1.7)">${face(0,0,hair)}<path d="M-12-6L-3-2M12-6L3-2" stroke="#3a2440" stroke-width="3"/><ellipse cy="9" rx="5" ry="4" fill="#7a2f3f"/></g>`;
+  const arm=(a,b,c)=>`<path d="M${a}" stroke="#3a2440" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M${a}" stroke="${b}" stroke-width="11" fill="none" stroke-linecap="round"/>`+C(...c,10,'#ffd9bd');
+  return arm('120 180Q70 190 58 150','#e8739b',[58,150])+arm('240 180Q300 190 314 222','#6fc3a0',[314,222])+puff+head(112,104,'#5a2f3f',-18)+head(256,110,'#222',20)+arm('180 130Q170 80 206 56','#e8739b',[206,56])+arm('160 200Q150 236 112 232','#6fc3a0',[112,232])+
+   ln('M148 150q20-18 34 0t30-4M150 180q22 14 40-4','#3a2440',4)+ln('M44 90l18 12M50 116l16 2M318 70l-18 14M326 100l-18 2',INK,6)+P('M300 140l8 14l14-6l-4 16l12 8l-16 4','#ffd45a')};
+function good(){
+  $('line').style.whiteSpace='pre-line';
+  const back=R(4,4,352,252,'#ffe3ec',16)+P('M4 196H356V240Q356 256 340 256H20Q4 256 4 240Z','#e9c196');
+  // いちばん遠くへ動かした物を奥に一つだけ
+  const m=[...moved].sort((a,b)=>b.d-a.d)[0],it=ITEMS.find(i=>i.id===m.id),k=Math.min(.9,66/Math.max(it.hw,it.hh));
+  const thing=`<g transform="translate(180 ${70}) scale(${k})">${it.d}</g>`+ln('M140 34l-10-10M220 34l10-10M180 22v-14','#ffb800',5);
+  play([[back+thing+sib(92,130,'s',1)+sib(272,130,'b',0),'姉「私の部屋いじった？\n何か変わってる気がするのよねぇ…」'],[back+thing+sib(92,130,'s',1)+sib(272,130,'b',2),'弟「知らないよ。思春期乙ｗ」'],[back+fight(),'姉「なにくそー！」']]);
+}
+function judge(){
+  const n=moved.length,avg=k=>moved.reduce((a,m)=>a+m[k],0)/n,s=avg('s'),d=avg('d'),total=moved.reduce((a,m)=>a+m.d,0),caught=sus>=100,far=(id,d)=>moved.some(m=>m.id===id&&Math.hypot(m.to.x-m.from.x,m.to.y-m.from.y)>=d);
+  const big=moved.filter(m=>m.s>=.45).length,hid=moved.filter(m=>m.hid).length;
+  if(far('bed',150)&&(far('chair',100)||far('poster',100)))return 17;
+  if(hid>=3)return 18;
+  if(!caught&&total>=600)return 19;
+  if(caught&&n>=3&&sus>=125)return 12;
+  if(s>=.45&&big>=2)return 13;
+  if(moved.filter(m=>m.to.y<150&&m.from.y>=150).length>=2)return 14;
+  if(n>=3&&moved.filter(m=>Math.abs(m.to.x-180)<60&&Math.abs(m.to.y-220)<90&&Math.abs(m.from.x-180)>=60).length>=3)return 15;
+  if(n>=3&&moved.filter(m=>m.to.y-m.from.y>100).length>=3)return 16;
+  if(big){const k=[[4,11],[1,6],[8,5]][d<80?0:d<170?1:2][new Set(moved.map(m=>m.v)).size>=2?1:0];return k}
+  const dx=m=>m.to.x-m.from.x,dy=m=>m.to.y-m.from.y,L_=moved.map(m=>Math.hypot(dx(m),dy(m))),rooms=[0,1,2].map(v=>moved.filter(m=>m.v===v).length),top=rooms.indexOf(Math.max(...rooms)),
+   up=moved.filter(m=>dy(m)<-18).length,right=moved.filter(m=>dx(m)>18).length,left=moved.filter(m=>dx(m)<-18).length,soft=moved.filter(m=>m.id==='nui'||m.id==='cushion').length;
+  if(Math.max(...L_)-Math.min(...L_)<22)return 9;
+  if(!caught&&sus<85&&d<45)return 0;
+  if(up>=2)return 8;
+  if(soft>=2)return 3;
+  if(right>=4||left>=4)return 10;
+  if(rooms.every(c=>c>0)&&d>=60)return 7;
+  return [5,right>=left?2:11,4][top];
+}
+function show(id){['title','game','result','zukanPage'].forEach(s=>$(s).hidden=s!==id);}
+function showResult(){
+  typeNow=judge();const mv=mainView();$('rooms').innerHTML=`<svg viewBox="${sus>=75&&sus<100?'-80 0 556 440':'0 0 476 440'}" width="100%" style="max-height:38vh">${bg(mv)+itemsSvg(mv)+trail(mv)+who()}</svg>`;const fresh=store.add(typeNow),r=rarity(typeNow);
+  $('card').className=r?'r'+r:'';
+  $('rare').textContent=['よくいる','めずらしい','まぼろし'][r]+(fresh?'・NEW':'')+(sus>=100?'　'+moved.length+'日目に通報':'　5日逃げきり');
+  $('type').textContent=TYPES[typeNow][0];$('desc').textContent=TYPES[typeNow][1];
+  $('share').textContent='送る';busy=false;show('result');
+}
+function start(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  day=1;view=0;moved=[];sus=0;last=null;seq=10;mark=[];ITEMS.forEach(i=>z[i.id]=Math.round((1-i.s)*5));closeAsk();pos={};ITEMS.forEach(i=>pos[i.id]={x:i.x,y:i.y});busy=false;drag=null;show('game');render();
+}
+const HINT=[['cushion','acsta','mug','figure','light'],['chair','mug'],['acsta'],['nui'],['light'],['poster','chair','figure'],['poster','lamp'],['cushion','acsta','lamp','figure'],['cushion','bag'],['nui'],['acsta','mug','light'],['mug'],['uchiwa'],['bed'],['bed','light','uchiwa'],['bed','mug','bag'],['poster','acsta','figure','light'],['bed','chair'],['light'],['cushion','acsta','mug','figure','light']];
+const hint=i=>HINT[i].map(id=>{const it=ITEMS.find(v=>v.id===id),h=Math.max(it.hh,20)+4,w=Math.max(it.hw,20)+4;return `<svg viewBox="${-w} ${-h} ${w*2} ${h*2}">${it.d}</svg>`}).join('');
+const badgeSvg=i=>{const g={9:'<path d="M-9-4V4M9-4V4M-9 0H9M-3-2V2M3-2V2" fill="none" stroke="#fff" stroke-width="2.2"/>',18:'<circle r="9" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4"/>',19:'<g fill="#ffd45a"><ellipse cx="-4" cy="4" rx="3.6" ry="5.4" transform="rotate(20 -4 4)"/><ellipse cx="5" cy="-4" rx="3.6" ry="5.4" transform="rotate(20 5 -4)"/></g>'}[i];return g?`<svg class="mk" viewBox="-11 -11 22 22">${g}</svg>`:''};
+function zukan(from){
+  const got=store.get();$('zukanHead').textContent=`図鑑 ${got.length}／${TYPES.length}`;
+  $('zukan').innerHTML=TYPES.map((t,i)=>got.includes(i)?`<div class="r${rarity(i)}">${t[0]}</div>`:`<div class="no r${rarity(i)}"><span>${hint(i)}</span>${badgeSvg(i)}</div>`).join('');
+  $('back').onclick=()=>show(from);show('zukanPage');
+}
+$('start').onclick=start;$('again').onclick=start;
+$('openZukan').onclick=()=>zukan('title');$('toZukan').onclick=()=>zukan('result');
+$('prev').onclick=()=>{if(!busy&&!drag){view=(view+2)%3;render()}};$('next').onclick=()=>{if(!busy&&!drag){view=(view+1)%3;render()}};
+$('sound').onclick=()=>{mute=!mute;$('sound').textContent=mute?'音なし':'音あり'};
+const mainView=()=>[0,1,2].sort((a,b)=>moved.filter(m=>m.v===b).reduce((n,m)=>n+m.d,0)-moved.filter(m=>m.v===a).reduce((n,m)=>n+m.d,0))[0];
+const who=()=>`<g>${sus>=100?ossan(418,316,1.55):`<g transform="translate(420 310) scale(1.9)">${sisterFig(0,0,'<path d="M-11-4l9 2M11-7l-9 2M-5 11q6-3 11 1" fill="none" stroke="#3a2440" stroke-width="2.5" stroke-linecap="round"/>')}</g>${sus>=75?`<g transform="translate(420 310) scale(1.9)"><path d="M-11 1h10v3h-10ZM1 1h10v3h-10Z" fill="#ffd9bd"/><path d="M-11 3h9M2 3h9" stroke="#3a2440" stroke-width="2.5" stroke-linecap="round"/></g><g transform="translate(-40 330) scale(1.35)">${brotherFig(0,0)}<path d="M-7 4h.1M7 4h.1" stroke="#3a2440" stroke-width="5" stroke-linecap="round"/><ellipse cy="11" rx="4" ry="5" fill="#7a2f3f"/>${[[-26,-6],[25,-12],[29,8]].map(([a,b])=>`<path d="M${a} ${b-9}q7 10 0 13q-7-3 0-13Z" fill="#7ccbff" stroke="#3a2440" stroke-width="2"/>`).join('')}</g>`:''}<g transform="translate(432 226) rotate(-10)"><circle r="24" fill="#fff" stroke="#3a2440" stroke-width="4"/><text y="11" text-anchor="middle" font-size="32" font-weight="900" fill="#3a2440">？</text></g>`}</g>`;
+function cardSvg(){const t=TYPES[typeNow],c=['#9b7fb0','#c9ced6','#f2b92b'][rarity(typeNow)],f='font-family="sans-serif" font-weight="900" text-anchor="middle"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#2a1f33"/><rect x="30" y="30" width="1020" height="1020" rx="40" fill="#fff7f0" stroke="${c}" stroke-width="24"/><text x="540" y="140" font-size="40" fill="#b0527a" ${f}>ひとつだけ動かす　${moved.length}日目</text><text x="540" y="250" font-size="${Math.min(80,900/t[0].length)}" fill="#3a2440" ${f}>${t[0]}</text><text x="540" y="340" font-size="${Math.min(40,940/t[1].length)}" fill="#3a2440" ${f}>${t[1]}</text><svg x="200" y="382" width="690" height="520" viewBox="${sus>=75&&sus<100?'-80 0 556 440':'0 0 476 440'}">${(bg(mainView())+itemsSvg(mainView())+trail(mainView())+who()).replace(/class="[^"]*"/g,'')}</svg><text x="540" y="978" font-size="44" fill="#3a2440" ${f}>${sus>=100?'通報されました':'5日、バレなかった'}</text></svg>`}
+$('share').onclick=async()=>{$('share').textContent='作成中';const text=`ひとつだけ動かす｜わたしは「${TYPES[typeNow][0]}」`;
+  try{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cardSvg());await img.decode();const cv=document.createElement('canvas');cv.width=cv.height=1080;cv.getContext('2d').drawImage(img,0,0);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/png')),file=new File([blob],'hitotsu.png',{type:'image/png'});
+    $('share').textContent='送る';if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}
+    $('pic').src=cv.toDataURL('image/png');$('picBox').hidden=false}
+  catch(e){if(e.name==='AbortError')return;try{await navigator.clipboard.writeText(text);$('share').textContent='コピーした'}catch(_){$('share').textContent='送れなかった'}}};
+$('picClose').onclick=()=>{$('picBox').hidden=true};
+ITEMS.forEach(i=>{pos=pos||{};pos[i.id]={x:i.x,y:i.y};z[i.id]=Math.round((1-i.s)*5)});
+$('titleArt').innerHTML=R(4,4,352,242,'#ffe3ec',16)+P('M4 186H356V230Q356 246 340 246H20Q4 246 4 230Z','#e9c196')+P('M20 22Q180 52 340 22')+[0,1,2,3,4,5,6].map(i=>P(`M${36+i*44} ${28+[0,7,11,13,11,7,0][i]}l11 18l11-17Z`,i%2?'#ff6f9c':'#fff')).join('')+[0,1,2].map(i=>badge(160,82+i*31,['#ff6f9c','#9b7fd0','#ffd45a'][i])).join('')+
+ `<g transform="translate(88 116)">${ITEMS[1].d}</g><g transform="translate(252 190) scale(.92)">${ITEMS[0].d}</g><g transform="translate(258 132)">${ITEMS[3].d}</g><g transform="translate(70 214)">${ITEMS[2].d}</g>`;
+</script></body></html>
