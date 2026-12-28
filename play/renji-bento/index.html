@@ -258,10 +258,14 @@ function serve() {
   $("bento").style.visibility = ""; $("bento").style.scale = ""; $("bento").style.filter = ""; delete $("bento").dataset.step;
   $("window").querySelectorAll(".stain").forEach((e) => e.remove());
   $("meter").style.visibility = "hidden"; $("msg").className = "";
-  const sofar = results.reduce((a, r) => a + r.points, 0), goal = RANKS.find((r) => r[0] > sofar);
-  $("running").textContent = results.length ? "ここまで " + sofar + "点" + (combo >= 2 ? "　🔥" + combo + "連続" : "") + (goal ? "\n「" + goal[1] + "」まであと" + (goal[0] - sofar) + "点" : "\n最高位に到達") : "";
+  showRunning();
   $("label").textContent = (index + 1) + " / 6　" + b.name + "（" + port[0] + "）";
   $("timer").textContent = "0.0"; $("msg").textContent = ""; $("act").textContent = "スタート";
+}
+// ここまでの合計。次の弁当を出すときと、点が付いた直後の両方で書き直す
+function showRunning() {
+  const sofar = results.reduce((a, r) => a + r.points, 0), goal = RANKS.find((r) => r[0] > sofar);
+  $("running").textContent = results.length ? "ここまで " + sofar + "点" + (combo >= 2 ? "　🔥" + combo + "連続" : "") + (goal ? "\n「" + goal[1] + "」まであと" + (goal[0] - sofar) + "点" : "\n最高位に到達") : "";
 }
 function steam() {
   const s = document.createElement("span");
@@ -350,6 +354,7 @@ function record(points, word, sec) {
   pin.style.left = (word === "爆発" ? 95 : meterPos(sec / goodSec)) + "%";
   if (combo >= 2) { const c = document.createElement("div"); c.className = "kaboom combo"; c.textContent = "🔥" + combo + "連続！"; document.body.append(c); setTimeout(() => c.remove(), 1100); setTimeout(() => blip(880 + combo * 160, 0.3, "triangle", 0.2, 1900), 800); }
   if (great) { [880, 1108, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.15, "triangle", 0.2), 500 + i * 90)); if (navigator.vibrate) navigator.vibrate(60); }
+  showRunning();
   $("act").textContent = index < 5 ? "次の弁当" : "結果を見る";
 }
 function act() {

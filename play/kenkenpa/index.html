@@ -29,6 +29,8 @@ function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;U=M
 addEventListener('resize',size);size();
 const rnd=s=>{const v=Math.sin(s*127.1)*43758.5453;return v-Math.floor(v)};
 const PAIR=.14;
+// PC（マウス）はダブルクリックでも「ぱ」にできるよう、2回目を長めに待つ
+const PC=matchMedia('(hover:hover) and (pointer:fine)').matches,MPAIR=.35;
 // 判定は歩くほど狭くなる
 const win=n=>Math.max(.062,.2-n*.0015);
 const beat=n=>Math.max(.34,.7-n*.006);
@@ -53,23 +55,23 @@ function success(n,exact){score++;if(tutor&&n.k===2){tutor=false;hush();for(cons
   if(score%20===0&&score<=60)[523,659,784,1047].forEach((f,i)=>tone(f,.2,.14,'square',i*.08));
   if(best&&score===best+1){newAt=t;[784,988,1175,1568].forEach((f,i)=>tone(f,.25,.16,'triangle',i*.07))}cur=n;hop=1;pose=n.k;side=-side;const f=SCALE[(score-1)%SCALE.length];tone(f,.16,.16);if(n.k===2)tone(f*1.5,.16,.11);
   streak=exact?streak+1:0;maxS=Math.max(maxS,streak);dust=0;fx.push({k:n.k,age:0,exact});notes.splice(notes.indexOf(n),1);spawn()}
-function tap(off){
+function tap(off,pw){
   if(st!=='play')return;const now=t+(off||0);
   // けんに2本目が来た：踏みすぎ。歩数には入れない
-  if(cur&&cur.k===1&&now-cur.first<.17&&!(notes[0]&&notes[0].got===1)){const m=notes[0];if(!(m&&now-cur.first>.06&&Math.abs(now-m.at)<=win(score))){score--;fail('けんは1本');return}}
+  if(cur&&cur.k===1&&now-cur.first<.17&&!(notes[0]&&notes[0].got===1)){const m=notes[0];if(!(m&&now-cur.first>.06&&Math.abs(now-m.at)<=win(score))){if(PC&&tutor)return;score--;fail('けんは1本');return}}
   const n=notes[0];if(!n)return;const w=win(score);
   if(n.got===1){n.got=2;success(n,Math.abs(n.first-n.at)<.032);return}
-  if(now<n.at-w){if(score===0)return;fail('はやい');return}
+  if(now<n.at-w){if(score===0||(PC&&tutor))return;fail('はやい');return}
   if(now>n.at+w){fail('おそい');return}
-  n.first=now;if(n.k===1)success(n,Math.abs(now-n.at)<.032);else n.got=1;
+  n.first=now;if(n.k===1)success(n,Math.abs(now-n.at)<.032);else{n.got=1;n.pw=pw||PAIR}
 }
 function update(dt){
-  if(tutor&&st==='play'){const m=notes[0];if(m&&m.k===2&&m.got===0&&t+dt>=m.at){t=m.at;hop=Math.max(0,hop-dt*4.5);dust+=dt;return}}
+  if(tutor&&st==='play'){const m=notes[0];if(m&&(m.k===2||PC)&&m.got===0&&t+dt>=m.at){t=m.at;hop=Math.max(0,hop-dt*4.5);dust+=dt;return}}
   t+=dt;fallT+=dt;dust+=dt;shake=Math.max(0,shake-dt);hop=Math.max(0,hop-dt*4.5);for(const f of fx)f.age+=dt;fx=fx.filter(f=>f.age<.45);
   if(st==='over'&&score){const a=Math.floor(Math.min(1,(fallT-dt)/.6)*12),b=Math.floor(Math.min(1,fallT/.6)*12);if(b>a)tone(500+b*55,.05,.09,'square');if(record&&fallT>=.7&&fallT-dt<.7)[784,988,1175,1568,1976].forEach((f,i)=>tone(f,.3,.15,'triangle',i*.08))}
   if(st!=='play')return;
   const n=notes[0];if(!n)return;
-  if(n.got===1){if(t-n.first>PAIR){if(tutor){n.got=0}else fail('ぱは2本')}}else if(t>n.at+win(score))fail('おそい');
+  if(n.got===1){if(t-n.first>n.pw){if(tutor){n.got=0}else fail('ぱは2本')}}else if(t>n.at+win(score))fail('おそい');
 }
 const persp=p=>{const q=Math.max(0,p);return q*q*.72+q*.28};
 function pos(p){const top=H*.22,s=.22+.78*persp(p);return{y:top+(hitY-top)*persp(p),s}}
@@ -163,19 +165,19 @@ function draw(){
   hitY=H*.7;x.save();if(shake>0)x.translate((Math.random()-.5)*shake*30,(Math.random()-.5)*shake*30);
   scene();chalk(W/2,hitY,U*2.6,U*.66,'#ffffff55',4,9);
   const k=Math.min(1.15,U/62);
-  if(st==='title'){ring(2,.62,{n:2});kid(W/2,hitY+6,Math.floor(performance.now()/900)%2?2:1,1,k*1.25);const pr=(performance.now()/900)%1,two=Math.floor(performance.now()/900)%2;hand(two?2:1,Math.sin(pr*Math.PI));if(two)for(const dx of[-U*1.25,U*1.25])chalk(W/2+dx,hitY,U*.8,U*.37,'#ffb3c4',5,3);text(two?'ぱは2本':'けんは1本',W/2,H*.295,22,'#fffdf4');text('けんけんぱ',W/2,H*.11,Math.min(52,W*.13),'#fffdf4');{const D=new Date();text((D.getMonth()+1)+'/'+D.getDate()+'の道'+(best?'　さいこう '+best+'歩':''),W/2,H*.245,17,'#ffd34e')}}
+  if(st==='title'){ring(2,.62,{n:2});kid(W/2,hitY+6,Math.floor(performance.now()/900)%2?2:1,1,k*1.25);const pr=(performance.now()/900)%1,two=Math.floor(performance.now()/900)%2;hand(two?2:1,Math.sin(pr*Math.PI));if(two)for(const dx of[-U*1.25,U*1.25])chalk(W/2+dx,hitY,U*.8,U*.37,'#ffb3c4',5,3);{const s=Math.min(18,W*.045);if(PC){text('けん＝クリック（Fキー）',W/2,H*.29,s,'#fffdf4');text('ぱ＝ダブルクリックか右クリック（F＋J）',W/2,H*.325,s,'#fffdf4')}else{text('けん＝指1本でタップ',W/2,H*.29,s,'#fffdf4');text('ぱ＝指2本で同時にタップ',W/2,H*.325,s,'#fffdf4')}}text('けんけんぱ',W/2,H*.11,Math.min(52,W*.13),'#fffdf4');{const D=new Date();text((D.getMonth()+1)+'/'+D.getDate()+'の道'+(best?'　さいこう '+best+'歩':''),W/2,H*.245,17,'#ffd34e')}}
   else if(st==='play'){const near=notes[0]&&notes[0].at-t<.3;if(best&&score<=best&&best-score<=5){const m=notes.find(n=>n.n===best),p=m?Math.max(.14,1-(m.at-t)/m.life):.14,q=pos(Math.min(1.25,p+.06));x.strokeStyle='#ffd34e';x.lineCap='round';x.lineWidth=Math.max(3,10*q.s);x.beginPath();x.moveTo(W/2-U*3.2*q.s,q.y);x.lineTo(W/2+U*3.2*q.s,q.y);x.stroke();text('さいこう',Math.max(46,W/2-U*2.6*q.s),q.y-12-6*q.s,Math.round(13+8*q.s),'#ffd34e')}
     for(let i=notes.length-1;i>=0;i--){const n=notes[i],p=1-(n.at-t)/n.life;      if(p>0&&!(near&&i===0&&pos(Math.min(1.25,p)).y>hitY-U*.35))ring(n.k,Math.min(1.25,p),n,false,i===0)}
     for(const f of fx){const r=U*(1+f.age*(f.exact?2.4:1.4));x.globalAlpha=1-f.age/.45;for(const dx of f.k===2?[-1.25,1.25]:[0]){chalk(W/2+dx*U,hitY,r,r*.46,f.exact?'#ffd34e':'#ffffff',f.exact?8:4,f.age);
         if(f.exact)for(let i=0;i<9;i++){x.fillStyle='#fff5c8';x.beginPath();x.arc(W/2+dx*U+Math.cos(i*.7)*r*1.15,hitY+Math.sin(i*.7)*r*.6-f.age*50,3,0,7);x.fill()}}x.globalAlpha=1}
-    kid(W/2,hitY-2,pose,side,k*.84);const n0=notes[0];if(near){const p0=Math.min(1.25,1-(n0.at-t)/n0.life);if(pos(p0).y>hitY-U*.35)ring(n0.k,p0,n0,false,true)}if(n0){const p1=1-(n0.at-t)/n0.life,q1=pos(Math.min(1.25,p1));if(p1>0)label(n0.k,Math.min(1.25,p1))}if(score&&score%20===0&&score<=60&&cur&&t-cur.at<1.6)text(['','よいの口','夜になった','花火だ！'][score/20],W/2,H*.2,26,'#fff5c8');if(newAt&&t-newAt<1.4)text('新記録！',W/2,H*.2,26,'#ffd34e');if((score<6||tutor)&&n0){const left=n0.at-t;if(left<.55||(tutor&&n0.k===2&&left<=0))hand(n0.k,Math.max(0,Math.min(1,1-left/.55)))}text(score+'歩',W/2,H*.085,Math.min(52,W*.135),'#fffdf4');if(streak>=3)text('ぴったり '+streak,W/2,H*.155,20,'#ffe66b')}
+    kid(W/2,hitY-2,pose,side,k*.84);const n0=notes[0];if(near){const p0=Math.min(1.25,1-(n0.at-t)/n0.life);if(pos(p0).y>hitY-U*.35)ring(n0.k,p0,n0,false,true)}if(n0){const p1=1-(n0.at-t)/n0.life,q1=pos(Math.min(1.25,p1));if(p1>0)label(n0.k,Math.min(1.25,p1))}if(score&&score%20===0&&score<=60&&cur&&t-cur.at<1.6)text(['','よいの口','夜になった','花火だ！'][score/20],W/2,H*.2,26,'#fff5c8');if(newAt&&t-newAt<1.4)text('新記録！',W/2,H*.2,26,'#ffd34e');if(PC&&(score<6||tutor)&&n0)text(n0.k===2?'ダブルクリック！':'クリック！',W/2,H*.93,20,'#ffe66b');if((score<6||tutor)&&n0){const left=n0.at-t;if(left<.55||(tutor&&n0.k===2&&left<=0))hand(n0.k,Math.max(0,Math.min(1,1-left/.55)))}text(score+'歩',W/2,H*.085,Math.min(52,W*.135),'#fffdf4');if(streak>=3)text('ぴったり '+streak,W/2,H*.155,20,'#ffe66b')}
   else{x.fillStyle='#1c1b22aa';x.fillRect(-20,H*.22,W+40,H);
     chalkNum(W/2,H*.278);text(why,W/2,H*.405,Math.min(32,W*.08),'#ffd34e');text(rank(score),W/2,H*.458,Math.min(27,W*.068),'#fffdf4');text((record?'新記録':'さいこう '+best+'歩')+(maxS>=3?'　ぴったり'+maxS+'連':''),W/2,H*.507,17,record?'#ff8fa8':'#cfc8e0');
     const fy=H-Math.max(96,H*.16),fk=Math.min(1.55,k*1.5,H/520);for(const dx of bad===2?[-U*1.1,U*1.1]:[0]){chalk(W/2+dx,fy,U*(bad===2?.95:1.6),U*.42,'#ff6b6b',5,dx)}fallen(W/2,fy,fk);if(record&&score&&fallT>.7&&fallT<3)for(let i=0;i<70;i++){const q=fallT-.7,cx_=rnd(i+3)*W,cy_=H*.2+q*(120+rnd(i+9)*190)-rnd(i+5)*H*.2;x.fillStyle=['#ffd34e','#ff7fa8','#8fe0ff','#9fe8b0'][i%4];x.save();x.translate(cx_+Math.sin(q*4+i)*14,cy_);x.rotate(q*5+i);x.fillRect(-4,-2.5,8,5);x.restore()}if(fallT>.6)bubble(Math.min(W-90,W/2+U*1.55),fy-118*fk,SAY[why])}
   x.restore();
 }
 const off=e=>Math.max(0,Math.min(.05,(e.timeStamp-last)/1000));
-cv.addEventListener('pointerdown',e=>{e.preventDefault();const o=off(e);if(e.pointerType==='mouse'){const two=e.button===2;tap(o);if(two)tap(o);return}tap(o)});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const o=off(e);if(e.pointerType==='mouse'){const two=e.button===2;tap(o,MPAIR);if(two)tap(o);return}tap(o)});
 addEventListener('keydown',e=>{if(e.repeat)return;if(st!=='play'){if((e.code==='Space'||e.code==='Enter')&&e.target===document.body&&(st==='title'||t-overAt>1)){e.preventDefault();start()}return}if(['KeyF','KeyJ','Space','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();tap()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'){save();hush();st='title';notes=[];$('title').hidden=false}});
