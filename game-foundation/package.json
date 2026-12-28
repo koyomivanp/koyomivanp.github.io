@@ -1,0 +1,12 @@
+{
+  "name": "game-foundation",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/unit.test.js",
+    "e2e": "node test/e2e.js",
+    "new": "node tools/new-game.js",
+    "bundle": "node tools/bundle.js",
+    "serve": "python3 -m http.server 8000"
+  }
+}

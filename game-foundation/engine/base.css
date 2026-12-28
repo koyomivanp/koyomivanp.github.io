@@ -1,0 +1,11 @@
+/* 全ゲーム共通: 画面いっぱいの canvas。スクロール・拡大・長押しメニューを止め、ノッチを避ける */
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #1b1630; overscroll-behavior: none; }
+#stage {
+  position: fixed; inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#game {
+  display: block; width: 100%; height: 100%;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
