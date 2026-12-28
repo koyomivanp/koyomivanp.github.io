@@ -522,7 +522,9 @@ function goldenPin(){const cand=buildings.filter(b=>!b.noSplit&&b.h>10&&b.value>
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.1,2.2,34,12,1,true),new THREE.MeshBasicMaterial({color:0xffd400,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));beacon.position.y=b.h/2+15;b.meshes[0].add(beacon);b.beacon=beacon}
 // ---------- 爆発 ----------
 const fx=[];let shake=0;const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;const puffGeo=new THREE.SphereGeometry(1,10,8),boomGeo=new THREE.SphereGeometry(1,20,14);const CHAIN_MAX=10,CHAIN_SOFT=80,CHAIN_EXTRA=.1; // CHAIN_SOFT：連鎖の深さの安全な天井（暴走防止）
-const pendingBooms=[],pendingPush=[];let pendingBomb=null;let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
+// 爆弾の導火線（ゲーム内秒）。街の指定がなければ当たった瞬間に爆発
+const BOMB_FUSE={nagoya:.7};
+const pendingBooms=[],pendingPush=[];let pendingBomb=null,bombFuse=null;let settleT=0;const boomLight=new THREE.PointLight(0xffa040,0,80);scene.add(boomLight);
 // 爆風：近くのビルを吹き飛ばし（内側は確実に倒壊）、爆発するビル・タンクには誘爆する
 // 理論値（全部倒して倍率が上限）＝全建物の点数×倍率上限＋タンク＋ストライクボーナス。建物の点数は、配置のあとで合計を自動で合わせる
 const VAL_K=.60;
@@ -576,12 +578,16 @@ const BALL_TYPES={normal:{r:5.5,mass:7000,color:0x2a2f9e,label:'通常球',desc:
 let ballType='normal',bombArmed=false;
 // 球の解放：ステージ（テーマ）ごとに鉄球=Aランク以上（2500億）／爆弾=Sランク（5000億）。解放状態はlocalStorageに保存し、
 // 既存プレイヤーは過去のステージ別ベスト（bb_best_<テーマ>）からも判定して引き継ぐ（点数・ランク基準は従来通り）
-const BALL_UNLOCK={iron:{need:2500,rank:'A'},bomb:{need:5000,rank:'S'}};
+// ランクの線（億円）。街ごとの上書きは RANK_TOWN だけに書く
+const RANK_BASE={S:5000,A:2500,B:1000,C:350},RANK_TOWN={nagoya:{S:3000,A:2000}};
+function rankLines(id){return{...RANK_BASE,...RANK_TOWN[id]}}
+const BALL_UNLOCK={iron:{rank:'A'},bomb:{rank:'S'}};
+function unlockNeed(type,id){return rankLines(id)[BALL_UNLOCK[type].rank]}
 function unlockStore(){try{const v=JSON.parse(localStorage.getItem('bb_unlocks')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}}
 function saveUnlockStore(v){try{localStorage.setItem('bb_unlocks',JSON.stringify(v))}catch(e){}}
 function themeBest(id){try{return +localStorage.getItem('bb_best_'+id)||0}catch(e){return 0}}
-function ballUnlocked(type,id){if(!BALL_UNLOCK[type])return true;const st=unlockStore();return !!(st[id]&&st[id][type])||themeBest(id)>=BALL_UNLOCK[type].need}
-function syncUnlocks(id){const st=unlockStore(),cur=st[id]||{};let changed=false;for(const type of Object.keys(BALL_UNLOCK)){if(!cur[type]&&themeBest(id)>=BALL_UNLOCK[type].need){cur[type]=true;changed=true}}if(changed){st[id]=cur;saveUnlockStore(st)}return cur}
+function ballUnlocked(type,id){if(!BALL_UNLOCK[type])return true;const st=unlockStore();return !!(st[id]&&st[id][type])||themeBest(id)>=unlockNeed(type,id)}
+function syncUnlocks(id){const st=unlockStore(),cur=st[id]||{};let changed=false;for(const type of Object.keys(BALL_UNLOCK)){if(!cur[type]&&themeBest(id)>=unlockNeed(type,id)){cur[type]=true;changed=true}}if(changed){st[id]=cur;saveUnlockStore(st)}return cur}
 function refreshBallSel(){syncUnlocks(theme.id);if(!ballUnlocked(ballType,theme.id))ballType='normal';
  document.querySelectorAll('#ballSel button').forEach(btn=>{const type=btn.dataset.ball,unlocked=ballUnlocked(type,theme.id),label=BALL_TYPES[type].label;
   btn.classList.toggle('locked',!unlocked);btn.classList.toggle('on',type===ballType);btn.setAttribute('aria-disabled',unlocked?'false':'true');
@@ -591,9 +597,9 @@ document.querySelectorAll('#ballSel button').forEach(btn=>btn.onclick=()=>{if(st
  if(!ballUnlocked(btn.dataset.ball,theme.id)){btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');return}
  ballType=btn.dataset.ball;refreshBallSel();newBall()});
 function newBall(){refreshBallSel();if(ball){safeRemoveBody(ball);scene.remove(ballMesh)}
- const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;
+ const bt=BALL_TYPES[ballType];bombArmed=(ballType==='bomb');pendingBomb=null;bombFuse=null;
  ball=new CANNON.Body({mass:bt.mass,material:mBall,linearDamping:.02,allowSleep:false});ball.addShape(new CANNON.Sphere(bt.r));ball.position.set(0,bt.r,30);ball.userData={kind:'ball'};world.addBody(ball);
- ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?10:8)){bombArmed=false;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z};ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0)}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
+ ball.addEventListener('collide',e=>{if(bombArmed&&state==='fly'&&Math.abs(e.contact.getImpactVelocityAlongNormal())>(hardStage()?10:8)){bombArmed=false;const f=BOMB_FUSE[theme.id]||0;if(f>0)bombFuse={t:f,k:0};else{pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z};ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0)}}}); // getImpactVelocityAlongNormalは接触ペアの並びで符号が反転するので絶対値で判定
  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(bt.r,32,20),new THREE.MeshStandardMaterial({color:bt.color,metalness:.3,roughness:.35}));ballMesh.castShadow=true;scene.add(ballMesh);
  for(const o of [[.9,1.2],[-.4,1.6],[.2,2.1]]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.4,10),new THREE.MeshStandardMaterial({color:0x111}));h.position.set(o[0],o[1]+.2,-bt.r+.3);h.lookAt(0,0,0);ballMesh.add(h)}
  state='aim';flightT=0;spinAcc=0;trailPts=[];aimX=0;if(guide){guide.visible=true;guide.position.x=0}if(trail){scene.remove(trail);trail.geometry.dispose();trail.material.dispose();trail=null}document.getElementById('ballSel').style.display='flex';document.getElementById('hint').style.opacity=1;topBtn.style.display='block';setTop(false);updSub()}
@@ -670,14 +676,14 @@ function endRound(){if(state==='result')return;state='result';document.body.clas
  const tKey='bb_best_'+theme.id;let prevTBest=0;try{prevTBest=+localStorage.getItem(tKey)||0}catch(e){}const tBest=Math.max(money,prevTBest);
  try{localStorage.setItem('bb_best',best);localStorage.setItem(tKey,tBest)}catch(e){}
  const newlyUnlocked=[];{const st=unlockStore(),cur=st[theme.id]||{};
-  for(const type of Object.keys(BALL_UNLOCK)){if(money>=BALL_UNLOCK[type].need){if(!unlockBefore[type])newlyUnlocked.push(type);cur[type]=true}}
+  for(const type of Object.keys(BALL_UNLOCK)){if(money>=unlockNeed(type,theme.id)){if(!unlockBefore[type])newlyUnlocked.push(type);cur[type]=true}}
   st[theme.id]=cur;saveUnlockStore(st)}refreshBallSel();
  const agg={};for(const e of breakdown)agg[e.name]=(agg[e.name]||0)+e.add;
  const rows=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
  document.getElementById('breakdown').innerHTML=rows.length?'<div><b>被害額の内訳</b><span>最大 '+maxChainSeen+'連鎖</span></div>'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1].toFixed(1)+'億</b></div>').join(''):'';
- const grade=money>=5000?'S':money>=2500?'A':money>=1000?'B':money>=350?'C':'D';const gradeEl=document.getElementById('grade');gradeEl.textContent=grade+'ランク！';gradeEl.style.color={S:'#ffd400',A:'#e8f1f8',B:'#ffb066',C:'#a8e063',D:'#cfd8e3'}[grade];gradeEl.classList.remove('pop');void gradeEl.offsetWidth;gradeEl.classList.add('pop');
- const nextRank=money<350?['C',350]:money<1000?['B',1000]:money<2500?['A',2500]:money<5000?['S',5000]:null;
- {const rb=document.querySelector('#rankBar i');if(rb){const prev=money<350?0:money<1000?350:money<2500?1000:money<5000?2500:5000,next=nextRank?nextRank[1]:5000;rb.style.width='0%';requestAnimationFrame(()=>{rb.style.width=Math.min(100,Math.max(3,(money-prev)/(next-prev)*100))+'%'})}}
+ const L=rankLines(theme.id);const grade=money>=L.S?'S':money>=L.A?'A':money>=L.B?'B':money>=L.C?'C':'D';const gradeEl=document.getElementById('grade');gradeEl.textContent=grade+'ランク！';gradeEl.style.color={S:'#ffd400',A:'#e8f1f8',B:'#ffb066',C:'#a8e063',D:'#cfd8e3'}[grade];gradeEl.classList.remove('pop');void gradeEl.offsetWidth;gradeEl.classList.add('pop');
+ const nextRank=money<L.C?['C',L.C]:money<L.B?['B',L.B]:money<L.A?['A',L.A]:money<L.S?['S',L.S]:null;
+ {const rb=document.querySelector('#rankBar i');if(rb){const prev=money<L.C?0:money<L.B?L.C:money<L.A?L.B:money<L.S?L.A:L.S,next=nextRank?nextRank[1]:L.S;rb.style.width='0%';requestAnimationFrame(()=>{rb.style.width=Math.min(100,Math.max(3,(money-prev)/(next-prev)*100))+'%'})}}
  document.getElementById('resTitle').textContent=theme.name+(nextRank?'　次は'+nextRank[0]+'ランクまであと'+(nextRank[1]-money).toFixed(1)+'億！':'　最高ランク達成！');document.getElementById('resMoney').textContent='被害額 '+fmt(money);
  const ach=[];try{const got=JSON.parse(localStorage.getItem('bb_ach')||'[]');const unlock=(id,label)=>{if(!got.includes(id)){got.push(id);ach.push(label)}};
  if(strike)unlock('strike','初ストライク');if(maxChainSeen>=8)unlock('fever','フィーバー到達');if(money>=4000)unlock('1500','被害額4000億突破');if(breakdown.some(e=>e.name==='金ピンビル'))unlock('gold','金ピンビル倒壊');if(theme.id==='nagoya'&&money>=3000)unlock('nagoya','名古屋3000億');
@@ -726,6 +732,9 @@ function tick(dt){
  moneyStep(dt);
  if(state==='fly'||state==='aim'||state==='wait2'){ /* 物理は常時 */ }
  if(state==='fly'&&spinT>0){spinT-=dt;const a=spinAcc*dt,c=Math.cos(a),s=Math.sin(a),v=ball.velocity;const nx=v.x*c-v.z*s,nz=v.x*s+v.z*c;v.x=nx;v.z=nz}
+ if(bombFuse){bombFuse.t-=dt;const k=Math.max(0,Math.ceil(bombFuse.t/.24));ballMesh.material.emissive.setHex(k%2?0xff3b00:0x551100);
+  if(k&&k!==bombFuse.k){bombFuse.k=k;if(!muted)tone(1500-k*220,.07,.18,'square')}
+  if(bombFuse.t<=0){bombFuse=null;pendingBomb={x:ball.position.x,y:ball.position.y,z:ball.position.z}}}
  if(pendingBomb){const pb=pendingBomb;pendingBomb=null;blast(pb.x,pb.y,pb.z,1,2.4);ball.velocity.set(0,0,0);ball.angularVelocity.set(0,0,0);safeRemoveBody(ball);ballMesh.visible=false;finishThrowCheck()}
  const vs=(ball&&state==='fly')?ball.velocity.length():0,sub=Math.min(24,Math.max(1,Math.ceil(vs/120)));
  if(sub>1){for(let i=0;i<sub;i++)world.step(dt/sub)}else world.step(1/60,dt,3);if(pendingBooms.length){for(const t of pendingBooms.splice(0))explode(t)} // 爆弾は爆発で消費される
@@ -742,7 +751,7 @@ function tick(dt){
  if(state==='fly'){trailPts.push(ball.position.x,ball.position.y,ball.position.z);if(trailPts.length>180)trailPts.splice(0,3);
   if(!trail){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(180),3));const tc=ballType==='bomb'?0xff8c1a:ballType==='iron'?0xcfd8e3:0xffffff;trail=new THREE.Line(geo,new THREE.LineBasicMaterial({color:tc,transparent:true,opacity:.8}));trail.frustumCulled=false;const tp=new THREE.Points(geo,new THREE.PointsMaterial({color:tc,size:1.15,transparent:true,opacity:.75}));tp.frustumCulled=false;trail.add(tp);scene.add(trail)}
   const attr=trail.geometry.getAttribute('position');attr.array.set(trailPts);attr.needsUpdate=true;trail.geometry.setDrawRange(0,trailPts.length/3)}
- if(state==='fly'&&ballType==='bomb'&&bombArmed&&Math.random()<.5)puff(ball.position,1.2,0xffa726);
+ if(state==='fly'&&ballType==='bomb'&&(bombArmed||bombFuse)&&Math.random()<.5)puff(ball.position,1.2,0xffa726);
  if(state==='fly'){flightT+=dt;const sp=ball.velocity.length();const wall=(performance.now()-launchAt)/1000;if(flightT>1.5)ball.linearDamping=Math.min(.7,ball.linearDamping+dt*.4);if((flightT>2.2&&(sp<2.5||flightT>7||ball.position.z<-170||Math.abs(ball.position.x)>130||ball.position.y<-5))||wall>8){
    const hit=buildings.some(b=>b.destroyed);finishThrowCheck()}}
  // エフェクト
@@ -762,7 +771,7 @@ function cam(dt){
  if(shake>0){shake=Math.max(0,shake-dt*1.5);camera.position.x+=(MU()-.5)*shake*1.5;camera.position.y+=(MU()-.5)*shake*1.5}
 }
 let waitAt=0,hitStop=0,waitToken=0;
-function finishThrowCheck(){if(state!=='fly')return;state='wait2';waitAt=performance.now();const tk=++waitToken;
+function finishThrowCheck(){if(state!=='fly'||bombFuse)return;state='wait2';waitAt=performance.now();const tk=++waitToken;
  const hit=buildings.some(b=>b.destroyed);if(!hit&&money===0&&throwNo===1){{shake=.5}}
  const settle=()=>{if(state!=='wait2'||tk!==waitToken)return;const quiet=performance.now()-lastAwardAt;
   if((quiet>1100&&performance.now()-waitAt>900)||performance.now()-waitAt>4500){if(roundDone())endRound();else{newBall()}}else setTimeout(settle,250)};
