@@ -320,3 +320,36 @@ test('構成: 全ゲームが engine を全部同じ順で読み、外部URLが�
     }
   }
 });
+
+// 「開始してすぐゲームオーバー」の再発防止。下手な遊び方でも、すぐには終わらないこと
+test('ほしうけ: 爆弾を避けない遊び方でも、10秒以内には終わらない。爆弾は最初の6秒は出ない', () => {
+  let cfg;
+  const real = GF.createGame;
+  GF.createGame = (c) => { cfg = c; };
+  require('../games/hoshiuke/game.js');
+  GF.createGame = real;
+  const lowest = (items) => items.filter((i) => i.y > 0 && i.y < 560).sort((a, b) => b.y - a.y)[0];
+  const policies = { idle: () => null, catchAll: (p) => lowest(p.items), starsOnly: (p) => lowest(p.items.filter((i) => i.kind !== 'bomb')) };
+  let deaths = 0;
+  for (const [name, aim] of Object.entries(policies)) {
+    for (let n = 0; n < 300; n++) {
+      const pointer = { x: 180, down: false, moved: false };
+      let done = false;
+      const scene = cfg.scenes.play({
+        reducedMotion: true, audio: { play() {} }, newRng: () => GF.createRng('t' + n), go: () => { done = true; },
+        input: { pointer, held: () => false },
+      });
+      scene.enter({});
+      for (let step = 1; !done && step < 2400; step++) {
+        const target = aim(scene.peek());
+        if (target) { pointer.x = target.x; pointer.down = true; }
+        scene.update(1 / 60);
+        const now = scene.peek();
+        if (step <= 6 * 60) assert.ok(!now.items.some((i) => i.kind === 'bomb'), name + ' 爆弾が早すぎる');
+        if (step <= 10 * 60) assert.ok(now.lives > 0, name + ' seed t' + n + ' ' + (step / 60).toFixed(1) + '秒で終了');
+        if (now.lives === 0 && !done) { deaths++; break; }
+      }
+    }
+  }
+  assert.ok(deaths > 50, '簡単すぎない（避けなければ終わることがある）: ' + deaths);
+});

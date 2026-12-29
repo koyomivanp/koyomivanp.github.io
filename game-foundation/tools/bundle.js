@@ -7,7 +7,7 @@ const path = require('path');
 function bundle(root, id) {
   const dir = path.join(root, 'games', id);
   let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  const read = (rel) => fs.readFileSync(path.resolve(dir, rel), 'utf8');
+  const read = (rel) => fs.readFileSync(path.resolve(dir, rel.split('?')[0]), 'utf8'); // ?v=2 などは無視する
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, rel) => '<style>\n' + read(rel) + '</style>');
   html = html.replace(/<script src="([^"]+)"><\/script>/g,
     (_, rel) => '<script>\n' + read(rel).replace(/<\/script/gi, '<\\/script') + '</script>');

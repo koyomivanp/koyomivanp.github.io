@@ -1,7 +1,11 @@
 /* ほしうけ: 落ちてくる星をかごで受けるサンプル。爆弾は避ける。30秒・ライフ3。
+   開始直後は爆弾なし。当たった後は少しの間、爆弾が当たらない。
    操作: 指/マウスで左右にドラッグ、または ←→ / A D。 */
 (function (GF) {
   const W = 360, H = 640, SECONDS = 30, LIVES = 3;
+  const GRACE = 6; // 最初のこの秒数は爆弾を出さない（遊び方を覚える時間）
+  const BOMB_FROM = 0.15, BOMB_TO = 0.3; // 爆弾の割合（GRACE の直後 → 終了間際）
+  const SAFE = 1.5; // 爆弾に当たった後、次の爆弾が当たらない秒数
   const { clamp, lerp, circleRectOverlap } = GF.math;
   const { text, drawButton, hitButton } = GF.ui;
   const COLORS = { star: '#ffe066', gold: '#ff9f1c', bomb: '#ff4d6d' };
@@ -16,18 +20,36 @@
     g.fillStyle = color;
     g.fill();
   }
+  // 黒い玉＋赤いふち＋火花。集める物（黄色い星）やライフ（ハート）と見間違えない形にする
   function bomb(g, x, y, r) {
     g.strokeStyle = '#fff';
     g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(x + r * 0.4, y - r * 0.7); g.quadraticCurveTo(x + r * 0.7, y - r * 1.5, x + r * 1.2, y - r * 1.3); g.stroke();
-    star(g, x + r * 1.25, y - r * 1.3, 6, COLORS.gold);
+    g.beginPath(); g.moveTo(x + r * 0.4, y - r * 0.8); g.quadraticCurveTo(x + r * 0.6, y - r * 1.6, x + r * 1.15, y - r * 1.4); g.stroke();
+    star(g, x + r * 1.2, y - r * 1.4, 7, COLORS.gold);
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = COLORS.bomb; g.fill();
-    g.lineWidth = 4;
+    g.fillStyle = '#07050e'; g.fill();
+    g.strokeStyle = COLORS.bomb;
+    g.lineWidth = 3;
+    g.stroke();
     g.beginPath();
     g.moveTo(x - r * 0.4, y - r * 0.4); g.lineTo(x + r * 0.4, y + r * 0.4);
     g.moveTo(x + r * 0.4, y - r * 0.4); g.lineTo(x - r * 0.4, y + r * 0.4);
     g.stroke();
+  }
+  function heart(g, x, y, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x, y + 8);
+    g.bezierCurveTo(x - 14, y - 2, x - 7, y - 12, x, y - 4);
+    g.bezierCurveTo(x + 7, y - 12, x + 14, y - 2, x, y + 8);
+    g.fill();
+  }
+  // 「星はとる、爆弾はよける」の絵札（タイトルと開始直後に出す）
+  function howTo(g, y) {
+    star(g, 100, y, 15, COLORS.star);
+    text(g, 'とる', 140, y, 18, '#7CFC9A');
+    bomb(g, 222, y + 2, 13);
+    text(g, 'よける', 272, y, 18, COLORS.bomb);
   }
   function basket(g, x, y, w) {
     g.fillStyle = '#7bdff2';
@@ -67,11 +89,7 @@
         star(g, W / 2, 150 + Math.sin(t * 2) * 6, 44, COLORS.star);
         text(g, 'ほしうけ', W / 2, 245, 48);
         basket(g, W / 2 + Math.sin(t * 1.3) * 70, 290, 84);
-        // 遊び方: 星は受ける、爆弾は避ける
-        star(g, 112, 590, 13, COLORS.star);
-        text(g, '○', 142, 590, 20, '#7CFC9A');
-        bomb(g, 228, 592, 11);
-        text(g, '✕', 262, 590, 20, COLORS.bomb);
+        howTo(g, 590);
         for (const b of buttons) drawButton(g, b);
         const best = game.store.get('ranking')[0];
         if (best) text(g, 'BEST ' + best, W / 2, 480, 20, '#ffe066');
@@ -83,17 +101,20 @@
     const timer = GF.createTimer(SECONDS);
     const fx = GF.createFx({ reducedMotion: game.reducedMotion });
     const player = { x: W / 2, prevX: W / 2, y: 540, w: 84, target: W / 2 };
-    let items = [], spawnIn = 0.4, score = 0, combo = 0, lives = LIVES, rng = null, ending = null;
+    let items = [], spawnIn = 0.4, score = 0, combo = 0, lives = LIVES, rng = null, ending = null, safe = 0, warned = 0;
 
     function spawn() {
       const roll = rng.next();
       const progress = timer.elapsed / SECONDS;
-      const kind = roll < 0.22 + progress * 0.15 ? 'bomb' : roll > 0.93 ? 'gold' : 'star';
+      const chance = timer.elapsed < GRACE ? 0 : lerp(BOMB_FROM, BOMB_TO, (timer.elapsed - GRACE) / (SECONDS - GRACE));
+      const kind = roll < chance ? 'bomb' : roll > 0.93 ? 'gold' : 'star';
       const vy = rng.range(170, 220) + progress * 150 + (kind === 'gold' ? 60 : 0);
-      items.push({ kind, x: rng.range(24, W - 24), y: -20, prevY: -20, r: 16, vy });
+      const warn = kind === 'bomb' && warned++ < 2; // 最初の2個には注意書きを付ける
+      items.push({ kind, warn, x: rng.range(24, W - 24), y: -20, prevY: -20, r: 16, vy });
     }
     function lose(x, y) {
       lives--;
+      safe = SAFE;
       combo = 0;
       fx.shake(14);
       fx.burst(x, y, COLORS.bomb, 18);
@@ -114,6 +135,7 @@
       enter(params) { rng = game.newRng(params.seed); },
       update(dt) {
         fx.update(dt);
+        safe = Math.max(0, safe - dt);
         if (ending !== null) { // 終了の演出を少し見せてから結果へ
           player.prevX = player.x;
           for (const it of items) it.prevY = it.y;
@@ -139,7 +161,8 @@
         items = items.filter((it) => {
           it.prevY = it.y;
           it.y += it.vy * dt;
-          if (lives > 0 && circleRectOverlap({ x: it.x, y: it.y, r: it.kind === 'bomb' ? 12 : it.r }, mouth)) {
+          const passes = it.kind === 'bomb' && safe > 0; // 当たった直後の爆弾はすり抜ける
+          if (lives > 0 && !passes && circleRectOverlap({ x: it.x, y: it.y, r: it.kind === 'bomb' ? 12 : it.r }, mouth)) {
             catchItem(it);
             return false;
           }
@@ -159,17 +182,20 @@
         fx.applyShake(g);
         for (const it of items) {
           const y = lerp(it.prevY, it.y, alpha);
-          if (it.kind === 'bomb') bomb(g, it.x, y, it.r);
+          if (it.kind === 'bomb') {
+            bomb(g, it.x, y, it.r);
+            if (it.warn) text(g, 'よけて！', clamp(it.x, 40, W - 40), y - 40, 18, COLORS.bomb);
+          }
           else star(g, it.x, y, it.r * 1.15, COLORS[it.kind]);
         }
+        if (safe > 0 && Math.floor(safe * 10) % 2 === 0) g.globalAlpha = 0.35; // 当たらない間は点滅
         basket(g, lerp(player.prevX, player.x, alpha), player.y, player.w);
+        g.globalAlpha = 1;
         fx.draw(g);
         g.restore();
         text(g, String(score), W / 2, 34, 34);
         for (let i = 0; i < LIVES; i++) {
-          g.beginPath(); g.arc(22 + i * 22, 26, 8, 0, Math.PI * 2);
-          g.fillStyle = i < lives ? COLORS.bomb : 'rgba(255,255,255,0.18)';
-          g.fill();
+          heart(g, 22 + i * 24, 26, i < lives ? '#ff7aa8' : 'rgba(255,255,255,0.18)');
         }
         g.fillStyle = 'rgba(255,255,255,0.18)';
         g.fillRect(16, 74, W - 32, 6);
@@ -177,11 +203,12 @@
         g.fillRect(16, 74, ((W - 32) * timer.left) / SECONDS, 6);
         if (combo >= 5) text(g, '×' + Math.min(5, 1 + Math.floor(combo / 5)), W / 2, 102, 20, '#ffe066');
         // 指で隠れないよう、かごの下を操作の余白にしている
+        if (timer.elapsed < 3) howTo(g, 300);
         if (timer.elapsed < 3) text(g, '◀ ●  ▶', W / 2, 610, 20, 'rgba(255,255,255,0.5)');
       },
       // テストとデバッグ表示用
       debugInfo: () => 'items ' + items.length + '  fx ' + fx.count + '  t ' + timer.left.toFixed(1),
-      peek: () => ({ x: player.x, score, lives, left: timer.left, items: items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, vy: i.vy })) }),
+      peek: () => ({ x: player.x, score, lives, safe, left: timer.left, items: items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, vy: i.vy })) }),
     };
   }
 

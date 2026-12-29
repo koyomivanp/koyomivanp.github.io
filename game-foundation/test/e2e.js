@@ -299,7 +299,15 @@ async function pitariRun(browser, base, w, h) {
   for (let round = 1; round <= 5; round++) {
     await page.waitForFunction((r) => { const p = __gf.scenes.current.peek(); return p.round === r && !p.waiting && p.t > 0.2 && Math.abs(p.x - p.target.x) < p.target.half; }, round, { polling: 'raf', timeout: 10000 });
     // 押す直前に描かれていた位置で判定されること
-    await page.evaluate(() => addEventListener('pointerdown', () => { window.__seen = __gf.scenes.current.peek().shown; }, { capture: true, once: true }));
+    // タップを受けてから判定するまでに描き直しが入ることがあるので、判定する更新の直前の描画位置を記録する
+    await page.evaluate(() => {
+      const scene = __gf.scenes.current, update = scene.update;
+      scene.update = (dt) => {
+        const before = scene.peek();
+        update(dt);
+        if (!before.waiting && scene.peek().waiting) { window.__seen = before.shown; scene.update = update; }
+      };
+    });
     await tap(180, 500);
     await page.waitForFunction(() => __gf.scenes.current.peek().waiting);
     diffs.push(await page.evaluate(() => Math.abs(__gf.scenes.current.peek().x - window.__seen)));
