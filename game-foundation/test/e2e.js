@@ -106,12 +106,37 @@ async function touchRun(browser, base, w, h, dpr) {
   check(tag + ' ポーズ画面でミュート', (await state(page)).muted === true);
   await tap(180, 320 - 40);
   check(tag + ' 再開できる', (await state(page)).paused === false);
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  // 勝手に一時停止しないこと
+  const vis = (hidden) => page.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
     document.dispatchEvent(new Event('visibilitychange'));
-  });
-  check(tag + ' 画面が裏に回ると自動ポーズ', (await state(page)).paused === true);
-  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  }, hidden);
+  await page.evaluate(() => { dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus')); });
+  await page.waitForTimeout(100);
+  check(tag + ' blur では一時停止しない', (await state(page)).paused === false);
+  await vis(true);
+  const hiddenAt = (await state(page)).peek.left;
+  await page.waitForTimeout(500);
+  check(tag + ' 裏に回っている間は時間が進まない', (await state(page)).peek.left === hiddenAt);
+  await vis(false);
+  await page.waitForTimeout(400);
+  s = await state(page);
+  check(tag + ' 戻った直後は準備時間（一時停止ではない）', !s.paused && s.peek.left === hiddenAt);
+  await page.waitForTimeout(1200);
+  s = await state(page);
+  check(tag + ' 約1秒後に自動で再開する', !s.paused && s.peek.left < hiddenAt - 0.2, +(hiddenAt - s.peek.left).toFixed(2));
+  const main = await toClient(page, 180, 600), other = await toClient(page, 324, 36);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...main, id: 1 }] });
+  await page.waitForTimeout(50);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...main, id: 1 }, { ...other, id: 2 }] });
+  await page.waitForTimeout(100);
+  await touch('touchEnd');
+  check(tag + ' 操作中の別の指が右上に触れても止まらない', (await state(page)).paused === false);
+  await tap(360 - 34, 34);
+  await vis(true); await vis(false);
+  await page.waitForTimeout(1300);
+  check(tag + ' 自分で押した一時停止は、裏に回って戻っても保つ', (await state(page)).paused === true);
+  await page.evaluate(() => { delete document.hidden; });
   await tap(180, 320 - 40);
 
   // 最後まで実時間で遊ぶ

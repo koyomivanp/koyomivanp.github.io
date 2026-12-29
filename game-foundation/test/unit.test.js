@@ -145,7 +145,7 @@ test('input: 短いタップも次のステップまで残り、座標は論理�
   const { el, input, gestures } = makeInput();
   el.fire('pointerdown', { clientX: 100, clientY: 40 });
   el.fire('pointerup', {});
-  assert.deepStrictEqual(input.taps, [{ x: 50, y: 20 }]);
+  assert.deepStrictEqual(input.taps, [{ x: 50, y: 20, primary: true }]);
   assert.strictEqual(input.pointer.down, false);
   assert.strictEqual(input.pointer.moved, true);
   assert.ok(gestures() >= 1, '押した場で音を解錠できる');
@@ -156,10 +156,11 @@ test('input: 短いタップも次のステップまで残り、座標は論理�
 test('input: 2本目の指はポインタを奪わないが、タップは拾う', () => {
   const { el, input } = makeInput();
   el.fire('pointerdown', { pointerId: 1, clientX: 20, clientY: 20 });
-  el.fire('pointerdown', { pointerId: 2, clientX: 200, clientY: 200 });
+  el.fire('pointerdown', { pointerId: 2, clientX: 200, clientY: 200, isPrimary: false });
   el.fire('pointermove', { pointerId: 2, clientX: 300, clientY: 300 });
   assert.strictEqual(input.pointer.x, 10);
   assert.strictEqual(input.taps.length, 2);
+  assert.deepStrictEqual(input.taps.map((t) => t.primary), [true, false]);
   el.fire('pointerup', { pointerId: 2 });
   assert.strictEqual(input.pointer.down, true);
   el.fire('pointercancel', { pointerId: 1 });
@@ -321,35 +322,34 @@ test('構成: 全ゲームが engine を全部同じ順で読み、外部URLが�
   }
 });
 
-// 「開始してすぐゲームオーバー」の再発防止。下手な遊び方でも、すぐには終わらないこと
-test('ほしうけ: 爆弾を避けない遊び方でも、10秒以内には終わらない。爆弾は最初の6秒は出ない', () => {
+test('ほしうけ: 難易度（爆弾は最初から22%→37%、被弾後の無敵なし）', () => {
   let cfg;
   const real = GF.createGame;
   GF.createGame = (c) => { cfg = c; };
   require('../games/hoshiuke/game.js');
   GF.createGame = real;
-  const lowest = (items) => items.filter((i) => i.y > 0 && i.y < 560).sort((a, b) => b.y - a.y)[0];
-  const policies = { idle: () => null, catchAll: (p) => lowest(p.items), starsOnly: (p) => lowest(p.items.filter((i) => i.kind !== 'bomb')) };
-  let deaths = 0;
-  for (const [name, aim] of Object.entries(policies)) {
-    for (let n = 0; n < 300; n++) {
-      const pointer = { x: 180, down: false, moved: false };
-      let done = false;
-      const scene = cfg.scenes.play({
-        reducedMotion: true, audio: { play() {} }, newRng: () => GF.createRng('t' + n), go: () => { done = true; },
-        input: { pointer, held: () => false },
-      });
-      scene.enter({});
-      for (let step = 1; !done && step < 2400; step++) {
-        const target = aim(scene.peek());
-        if (target) { pointer.x = target.x; pointer.down = true; }
-        scene.update(1 / 60);
-        const now = scene.peek();
-        if (step <= 6 * 60) assert.ok(!now.items.some((i) => i.kind === 'bomb'), name + ' 爆弾が早すぎる');
-        if (step <= 10 * 60) assert.ok(now.lives > 0, name + ' seed t' + n + ' ' + (step / 60).toFixed(1) + '秒で終了');
-        if (now.lives === 0 && !done) { deaths++; break; }
+  const count = { early: [0, 0], late: [0, 0] };
+  for (let n = 0; n < 400; n++) {
+    const scene = cfg.scenes.play({
+      reducedMotion: true, audio: { play() {} }, newRng: () => GF.createRng('d' + n), go() {},
+      input: { pointer: { x: -1000, down: false, moved: false }, held: () => false },
+    });
+    scene.enter({});
+    const seen = new Set();
+    for (let step = 1; step <= 30 * 60; step++) {
+      scene.update(1 / 60);
+      for (const it of scene.peek().items) {
+        const key = it.x + ':' + it.vy;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const bucket = step < 8 * 60 ? count.early : step > 22 * 60 ? count.late : null;
+        if (bucket) { bucket[0] += it.kind === 'bomb' ? 1 : 0; bucket[1]++; }
       }
     }
   }
-  assert.ok(deaths > 50, '簡単すぎない（避けなければ終わることがある）: ' + deaths);
+  const early = count.early[0] / count.early[1], late = count.late[0] / count.late[1];
+  assert.ok(early > 0.22 && early < 0.27, '序盤 ' + early);
+  assert.ok(late > 0.31 && late < 0.37, '終盤 ' + late);
+  const src = fs.readFileSync(path.join(__dirname, '../games/hoshiuke/game.js'), 'utf8');
+  assert.ok(src.includes('roll < 0.22 + progress * 0.15') && !/GRACE|SAFE/.test(src));
 });

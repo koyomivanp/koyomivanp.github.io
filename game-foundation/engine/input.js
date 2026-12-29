@@ -33,7 +33,7 @@
       if (e.cancelable) e.preventDefault();
       onGesture();
       const p = toLogical(e.clientX, e.clientY);
-      taps.push({ x: p.x, y: p.y });
+      taps.push({ x: p.x, y: p.y, primary: e.isPrimary !== false }); // 2本目以降の指は false
       if (activeId === null) {
         activeId = e.pointerId;
         move(e);

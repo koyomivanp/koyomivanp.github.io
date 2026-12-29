@@ -1,7 +1,8 @@
 /* game: 部品をつないで1本のゲームにする。新しいゲームは GF.createGame() を呼ぶだけ。
 
    共通で面倒を見るもの:
-   - ポーズ（pausable なシーンの右上ボタン、P/Esc、画面が裏に回ったら自動）
+   - ポーズ（pausable なシーンの右上ボタンと P/Esc だけ。明示的な操作でしか止まらない）
+   - 画面が裏に回っている間は進めず、戻ったら少し間を置いて自動で再開（ボタン操作は不要）
    - ポーズ画面の 再開・やり直し・ホーム・ミュート
    - M キーのミュート、ミュート設定の保存、デバッグ表示
    - シーン切り替え直後の押しっぱなしや連打が次の画面に漏れないようにする */
@@ -30,6 +31,8 @@
     const reduced = !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     let paused = false;
+    let ready = 0; // 画面に戻った直後の、再開までの秒数
+    const READY = 1;
     const game = {
       store, audio, input,
       view: screen.view,
@@ -50,6 +53,7 @@
       pause() {
         if (paused || scenes.pending || !scenes.current.pausable) return;
         paused = true;
+        ready = 0;
         input.softReset();
       },
       resume() {
@@ -59,13 +63,14 @@
         loop.reset();
       },
       get paused() { return paused; },
+      get ready() { return ready; },
       // ミュートボタンの icon にそのまま渡せる
       muteIcon: () => (audio.muted ? 'muted' : 'sound'),
     };
 
     const scenes = GF.createScenes(
       Object.fromEntries(Object.entries(config.scenes).map(([n, make]) => [n, () => make(game)])),
-      () => { paused = false; input.softReset(); },
+      () => { paused = false; ready = 0; input.softReset(); },
     );
 
     const pauseButton = { id: 'pause', x: width - 36, y: 36, r: 26, icon: 'pause' };
@@ -93,14 +98,18 @@
     function update(dt) {
       try {
         debug.update(dt, input, screen.view);
+        if (doc.hidden) return; // 見えていない間は進めない
         if (paused) runPauseMenu();
         else {
           const scene = scenes.current;
           if (input.pressed('mute')) game.toggleMute();
-          if (scene.pausable && (input.pressed('pause') || GF.ui.hitButton([pauseButton], input.taps))) {
+          // 操作中の指とは別の指（持ち手など）が右上に触れても止めない
+          const taps = input.taps.filter((t) => t.primary);
+          if (scene.pausable && (input.pressed('pause') || GF.ui.hitButton([pauseButton], taps))) {
             audio.play('tap');
             game.pause();
-          } else scene.update(dt);
+          } else if (ready > 0) ready = Math.max(0, ready - dt);
+          else scene.update(dt);
         }
       } finally { // ゲーム側で例外が出ても、同じタップを繰り返し処理しない
         input.endStep();
@@ -114,8 +123,15 @@
       const g = screen.ctx, v = screen.view, scene = scenes.current;
       g.fillStyle = config.background || '#1b1630';
       g.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
-      scene.render(g, paused ? 1 : alpha);
+      scene.render(g, paused || ready > 0 ? 1 : alpha);
       if (scene.pausable && !paused) GF.ui.drawButton(g, pauseButton);
+      if (ready > 0) { // 再開まで、残り時間の輪を出す
+        g.strokeStyle = '#ffcf3f';
+        g.lineWidth = 8;
+        g.beginPath();
+        g.arc(width / 2, height / 2, 36, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * ready) / READY);
+        g.stroke();
+      }
       if (paused) {
         g.fillStyle = 'rgba(10,8,24,0.78)';
         g.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
@@ -130,13 +146,14 @@
     }
 
     const loop = GF.createLoop({ update, render });
-    // 画面を離れたら指もキーも離れたことにする（離した通知が届かないため）
-    const autoPause = () => { game.pause(); input.releaseAll(); };
+    // 以前は blur や裏に回っただけで一時停止し、戻っても止まったままだった。
+    // blur は画面が見えたままでも起きるので何もしない（押しっぱなしの解除は input が行う）
     doc.addEventListener('visibilitychange', () => {
-      if (doc.hidden) autoPause();
-      else loop.reset();
+      input.releaseAll(); // 離した通知が届かないことがある
+      if (doc.hidden) return;
+      loop.reset();
+      if (scenes.current.pausable && !paused) ready = READY;
     });
-    win.addEventListener('blur', autoPause);
 
     scenes.go(config.start);
     scenes.flush();
