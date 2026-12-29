@@ -48,7 +48,8 @@ nav button{min-width:76px;font-size:20px}
 <section id="title">
   <h1>ひとつだけ<br>動かす</h1>
   <svg viewBox="0 0 360 250" id="titleArt" width="100%" style="max-height:38vh;margin:14px 0"></svg>
-  <p style="font-weight:800;margin-bottom:14px">姉ちゃんの部屋。バレたら終わり。</p>
+  <p style="font-weight:800">姉ちゃんの部屋。バレたら終わり。</p>
+  <p style="font-size:12.5px;line-height:1.6;color:#ffd1e0;margin-bottom:10px">大きい物・遠く・同じ物ほどバレる。目の印は姉が覚えた物。</p>
   <div class="row" style="flex-direction:column;align-items:stretch">
     <button class="pri" id="start">忍びこむ</button>
     <button id="openZukan">図鑑</button>
@@ -169,7 +170,7 @@ function drop(e){if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;
 $('room').addEventListener('pointerup',drop);$('room').addEventListener('pointercancel',drop);
 const closeAsk=()=>{$('ask').hidden=true;$('nav').hidden=false};
 $('no').onclick=()=>{pos[pending.it.id]=pending.from;pending=null;busy=false;closeAsk();render()};
-$('yes').onclick=()=>{const it=pending.it,to={...pos[it.id]};moved.push({id:it.id,s:it.s,v:it.v,d:Math.hypot(to.x-pending.from.x,to.y-pending.from.y),to,from:pending.from,hid:hiddenAt(it,to)});const m=moved[moved.length-1];sus+=costOf(it,m.d,m.hid,m.from,m.to);last=m;pending=null;closeAsk();blackout()};
+$('yes').onclick=()=>{const it=pending.it,to={...pos[it.id]};moved.push({id:it.id,s:it.s,v:it.v,d:Math.hypot(to.x-pending.from.x,to.y-pending.from.y),to,from:pending.from,hid:hiddenAt(it,to)});const m=moved[moved.length-1];sus+=costOf(it,m.d,m.hid,m.from,m.to)*.75;last=m;pending=null;closeAsk();blackout()};
 function blackout(){
   const ticks=Math.min(12,Math.round(2+moved.length*.6+sus/16));
   $('dark').hidden=false;$('day').textContent='';
